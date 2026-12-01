@@ -19,10 +19,10 @@
 <script defer src="/support.js?v=20261116-r2"></script>
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
-<link rel="stylesheet" href="/storefront-queenit.css?v=20261117-r9">
+<link rel="stylesheet" href="/storefront-queenit.css?v=20261201-r1">
 <script defer src="/storefront-ui.js?v=20261117-r8"></script>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#7651d4">
+<meta name="theme-color" content="#00a1ff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nudema">
@@ -653,7 +653,7 @@ class Component extends DCLogic {
       inStock,
       soldOut: !inStock,
       stockLabel: inStock ? `${money(stock)} ${product.unit || 'ширхэг'}` : 'Дууссан',
-      stockStyle: `font-weight:700;color:${!inStock ? '#e0392f' : stock < 30 ? '#e0730a' : '#12934f'};`,
+      stockStyle: `font-weight:700;color:${!inStock ? '#e0392f' : stock < 30 ? '#e0730a' : 'var(--nd-primary)'};`,
       qtyCapped: this.state.qty > maxQty,
 
       options,
