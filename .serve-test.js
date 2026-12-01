@@ -38,6 +38,12 @@ test('local page routing serves real templates without a redirect loop', async (
     ['/offline.html', 'offline.html'],
     ['/pwa-install.js', 'pwa-install.js'],
     ['/pwa-install.css', 'pwa-install.css'],
+    ['/?ui=react', 'react-ui/index.html'],
+    ['/search?ui=react&q=test', 'react-ui/index.html'],
+    ['/product?id=1&ui=react', 'react-ui/index.html'],
+    ['/admin?edit=new&ui=react', 'react-ui/index.html'],
+    ['/design-system?ui=react', 'react-ui/index.html'],
+    ['/checkout?ui=react', 'Nudema Checkout.dc.html'],
   ];
 
   for (const [route, file, headers] of cases) {

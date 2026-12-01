@@ -45,6 +45,7 @@ const TYPES = {
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.pdf': 'application/pdf',
 };
 
@@ -66,7 +67,11 @@ async function handleRequest(req, res) {
   }
 
   // Serve the actual storefront without sending the browser through index.html.
-  if (rel === '/' || rel === '/index.html') {
+  if (url.searchParams.get('ui') === 'react' && ['/', '/search', '/product', '/admin', '/design-system'].includes(rel)) {
+    rel = '/react-ui/index.html';
+  } else if (rel === '/react-ui/') {
+    rel = '/react-ui/index.html';
+  } else if (rel === '/' || rel === '/index.html') {
     rel = isMobileRequest(req, url) ? '/Nudema Mobile.dc.html' : '/Nudema Mongolia.dc.html';
   } else if (rel === '/admin' && isMobileRequest(req, url)) {
     rel = '/Nudema Admin Mobile.dc.html';

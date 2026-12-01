@@ -1,3 +1,5 @@
+import { requestsReactUi, serveReactUi } from './_react-ui.js';
+
 const PAGE_ASSETS = {
   admin: {
     desktop: '/Nudema Admin.dc',
@@ -104,6 +106,7 @@ async function handleRequest(context) {
   const page = decodedPage(context.request);
   const destination = LEGACY_PATHS[page];
   if (destination) return legacyRedirect(context.request, destination);
+  if (requestsReactUi(context.request)) return serveReactUi(context);
   if (!PAGE_ASSETS[page]) return context.next();
   return servePage(context, page);
 }
