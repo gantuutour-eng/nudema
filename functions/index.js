@@ -1,3 +1,5 @@
+import { requestsReactUi, serveReactUi } from './_react-ui.js';
+
 function requestedVariant(request) {
   const value = new URL(request.url).searchParams.get('v');
   return value === 'pc' || value === 'mobile' ? value : '';
@@ -14,6 +16,7 @@ function isMobileRequest(request) {
 }
 
 async function serveStorefront(context) {
+  if (requestsReactUi(context.request)) return serveReactUi(context);
   const assetUrl = new URL(context.request.url);
   assetUrl.pathname = isMobileRequest(context.request)
     ? '/Nudema Mobile.dc'

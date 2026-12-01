@@ -592,6 +592,14 @@
     return queueSave({ name: 'taxonomy', resources: ['taxonomy', 'products'], url: '/api/admin/catalog', body: JSON.stringify(snapshot),
       commit: function (revision, body) { return cacheCatalog(snapshot.taxonomy, body.products || snapshot.products, revision); } });
   };
+  // Product edits use the inventory endpoint. Catalog/category edits deliberately
+  // preserve stock, so they must not be reused for an explicit stock adjustment.
+  var saveProductsAsync = function (products) {
+    if (!canFetchRemote || !isAdminPage) return Promise.resolve(cacheValues({ products: products }));
+    var snapshot = clone({ value: products, stockBefore: stockBefore(read('products')) });
+    return queueSave({ name: 'products', url: '/api/admin/store/products', body: JSON.stringify(snapshot),
+      commit: function (revision, body) { return cacheValues({ products: body.products || snapshot.value }, revision); } });
+  };
   var saveCatalog = function (taxonomy, products) {
     if (!canFetchRemote || !isAdminPage) return cacheCatalog(taxonomy, products);
     saveCatalogAsync(taxonomy, products);
@@ -740,6 +748,7 @@
     EMPTY_DEFAULTS: EMPTY_DEFAULTS,
     read: read,
     write: write,
+    saveProductsAsync: saveProductsAsync,
     retryWrites: retryWrites,
     updateOrderStatus: updateOrderStatus,
     subscribe: subscribe,
