@@ -92,6 +92,7 @@ function ProductScreen({ product }: { product: ProductType }) {
   const reviewCount = Number(String(product.count || 0).replaceAll(',', ''));
   const discount = percentOff(unit, original);
   useEffect(() => {
+    const previousTitle = document.title;
     document.title = product.title + ' · Nudema';
     try {
       const ids: string[] = JSON.parse(localStorage.getItem('nudema_recent_products') || '[]');
@@ -104,6 +105,9 @@ function ProductScreen({ product }: { product: ProductType }) {
     } catch {
       /* Browsing remains available when storage is unavailable. */
     }
+    return () => {
+      document.title = previousTitle;
+    };
   }, [product.id, product.title]);
   function add(buy = false) {
     if (!available) return;
