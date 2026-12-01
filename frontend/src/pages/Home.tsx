@@ -9,8 +9,7 @@ export default function Home() {
   const [slide, setSlide] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const slides = (content.slides || []).filter((s) => s.img || s.line1);
-  const featured = products.filter((p) => p.showOnHome).slice(0, 8);
-  const visible = featured.length ? featured : products.slice(0, 8);
+  const visible = products.filter((p) => p.showOnHome).slice(0, 8);
   const best = [...products].sort((a, b) => (b.sold || 0) - (a.sold || 0)).slice(0, 4);
   const advance = (step: number) => {
     const element = track.current;
@@ -147,7 +146,7 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          <EmptyState title="Бүтээгдэхүүн хараахан нэмэгдээгүй байна" />
+          <EmptyState title="Онцлох бүтээгдэхүүн хараахан алга байна" />
         )}
       </section>
       {best.length ? (

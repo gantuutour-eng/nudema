@@ -594,7 +594,7 @@ function ProductEditor({
                   checked={draft.showOnHome}
                   onChange={(event) => update({ showOnHome: event.target.checked })}
                 />
-                Нүүр хуудсанд харуулах
+                Нүүр хуудсанд онцолж харуулах
               </label>
             </section>
             <section className="nu-admin-panel nu-form-section">
