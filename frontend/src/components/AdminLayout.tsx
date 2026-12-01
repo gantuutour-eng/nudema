@@ -11,8 +11,22 @@ const links = [
   ['analytics', 'chart', 'Статистик'],
   ['settings', 'settings', 'Тохиргоо'],
 ];
+const loginErrors: Record<string, string> = {
+  not_configured: 'Google нэвтрэлт хараахан тохируулагдаагүй байна.',
+  invalid_state: 'Нэвтрэх хүсэлт хүчингүй. Дахин Google-ээр нэвтэрнэ үү.',
+  expired: 'Нэвтрэх хүсэлтийн хугацаа дууслаа. Дахин оролдоно уу.',
+  cancelled: 'Google нэвтрэлтийг цуцаллаа.',
+  google_failed: 'Google нэвтрэлт амжилтгүй боллоо. Дахин оролдоно уу.',
+  unverified: 'Gmail эсвэл баталгаажсан Google Workspace бүртгэл ашиглана уу.',
+  not_invited: 'Энэ Google бүртгэлд администраторын урилга байхгүй байна.',
+  invitation_expired: 'Урилгын хугацаа дууссан. Администратороос урилгаа шинэчлүүлэхийг хүснэ үү.',
+  suspended: 'Таны администраторын эрх зогсоогдсон байна.',
+  unavailable: 'Нэвтрэх үйлчилгээнд түр холбогдож чадсангүй. Дахин оролдоно уу.',
+};
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { remote } = useCatalog();
+  const loginError =
+    loginErrors[new URLSearchParams(window.location.search).get('admin_error') || ''];
   if (!remote.ready)
     return (
       <div className="nu-admin-gate">
@@ -25,7 +39,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <>
               <h1>Админ нэвтрэх</h1>
               <p>Уригдсан Google бүртгэлээрээ нэвтэрнэ үү.</p>
-              <a href="/api/admin-auth/google/start" className="nu-button nu-button--primary">
+              {loginError ? <Notice tone="error">{loginError}</Notice> : null}
+              <a
+                href="/api/admin-auth/google/start?ui=react"
+                className="nu-button nu-button--primary"
+              >
                 Google-ээр нэвтрэх
               </a>
               <a className="nu-text-link" href="/admin">

@@ -6,8 +6,10 @@ const STATE_COOKIE = 'nudema_admin_oauth';
 function stateCookie(request, state = '', seconds = 0) {
   return `${STATE_COOKIE}=${state}; Path=/api/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`;
 }
-function redirect(context, error = '', sessionCookie = '') {
+function redirect(context, error = '', sessionCookie = '', legacy = false) {
   const url = new URL('/admin', context.request.url);
+  const query = new URL(context.request.url).searchParams;
+  if (!legacy && (query.get('ui') === 'react' || String(query.get('state') || '').startsWith('adm_react_'))) url.searchParams.set('ui', 'react');
   if (error) url.searchParams.set('admin_error', error);
   const headers = new Headers({ Location: url.toString(), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   headers.append('Set-Cookie', stateCookie(context.request));
@@ -21,7 +23,10 @@ export async function startAdminGoogle(context) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return redirect(context, 'not_configured');
   try {
     const db = dbFrom(context); await ensureAdminSchema(db);
-    const state = 'adm_' + randomHex(32), verifier = randomHex(48);
+    // Keep the fixed UI destination in the browser-bound state; the Google
+    // callback and all identity/PKCE checks remain the same for both interfaces.
+    const prefix = new URL(request.url).searchParams.get('ui') === 'react' ? 'adm_react_' : 'adm_';
+    const state = prefix + randomHex(32), verifier = randomHex(48);
     await db.prepare('DELETE FROM admin_oauth_states WHERE expires_at <= ?').bind(new Date().toISOString()).run();
     await db.prepare('INSERT INTO admin_oauth_states (state_hash,code_verifier,expires_at) VALUES (?,?,?)')
       .bind(await sha256(state), verifier, new Date(Date.now() + 600000).toISOString()).run();
@@ -68,6 +73,7 @@ export async function finishAdminGoogle(context) {
     if (member.status === 'invited' && member.invite_expires_at <= new Date().toISOString()) return redirect(context, 'invitation_expired');
     await db.prepare("UPDATE admin_members SET last_login_at=datetime('now') WHERE id=?").bind(member.id).run();
     await recordAdminAudit(db, member, 'auth.google', member.id);
-    return redirect(context, '', await createAdminSession(db, request, member.id));
+    // Pending invitees still accept through the existing onboarding screen.
+    return redirect(context, '', await createAdminSession(db, request, member.id), member.status === 'invited');
   } catch { return redirect(context, 'unavailable'); }
 }
