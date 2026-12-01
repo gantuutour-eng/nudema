@@ -37,8 +37,8 @@ async function signedRequest(f, member, path = '/api/admin/state', method = 'GET
   const cookie = await f.auth.createAdminSession(f.db, new Request(origin + path), member.id);
   return new Request(origin + path, { method, headers: { Cookie: cookie.split(';')[0], Origin: origin, ...extra } });
 }
-async function googleLogin(f, profile = {}, { cookie = true, reuse, expired = false } = {}) {
-  const start = reuse || await f.google.startAdminGoogle({ request: new Request(origin + '/api/admin-auth/google/start'), env: f.env });
+async function googleLogin(f, profile = {}, { cookie = true, reuse, expired = false, ui = '' } = {}) {
+  const start = reuse || await f.google.startAdminGoogle({ request: new Request(origin + '/api/admin-auth/google/start' + (ui === 'react' ? '?ui=react' : '')), env: f.env });
   const redirect = new URL(start.headers.get('Location')), state = redirect.searchParams.get('state');
   if (expired) f.db.sqlite.prepare("UPDATE admin_oauth_states SET expires_at='2000-01-01'").run();
   const saved = global.fetch;
@@ -80,6 +80,34 @@ test('OAuth state cannot be replayed', async () => {
   const replay = await googleLogin(f, {}, { reuse: first.start });
   assert.equal(new URL(replay.response.headers.get('Location')).searchParams.get('admin_error'), 'expired');
   assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM admin_sessions').get().n, 1);
+});
+
+test('React admin Google sign-in returns active administrators to the same interface', async () => {
+  const f = await fixture(), { response, authorize } = await googleLogin(f, {}, { ui: 'react' });
+  assert.match(authorize.searchParams.get('state'), /^adm_react_[0-9a-f]{64}$/);
+  assert.equal(authorize.searchParams.get('redirect_uri'), origin + '/api/auth/google/callback');
+  assert.equal(authorize.searchParams.get('scope'), 'openid email profile');
+  assert.equal(response.headers.get('Location'), origin + '/admin?ui=react');
+  const cookie = response.headers.getSetCookie().find(c => c.startsWith('nudema_admin_session='));
+  assert.equal((await f.auth.adminSessionIdentity(new Request(origin + '/admin', { headers: { Cookie: cookie.split(';')[0] } }), f.env)).role, 'owner');
+});
+
+test('React admin selection cannot bypass the browser-bound OAuth state', async () => {
+  const f = await fixture(false), { response } = await googleLogin(f, {}, { ui: 'react', cookie: false });
+  const destination = new URL(response.headers.get('Location'));
+  assert.equal(destination.pathname, '/admin');assert.equal(destination.searchParams.get('ui'), 'react');
+  assert.equal(destination.searchParams.get('admin_error'), 'invalid_state');
+  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM admin_sessions').get().n, 0);
+});
+
+test('React admin selection keeps pending invitation acceptance in the existing onboarding', async () => {
+  const f = await fixture(), member = await invite(f);
+  const { response } = await googleLogin(f, { email: member.email, sub: 'staff-sub' }, { ui: 'react' });
+  assert.equal(response.headers.get('Location'), origin + '/admin');
+  const cookie = response.headers.getSetCookie().find(c => c.startsWith('nudema_admin_session='));
+  const request = new Request(origin + '/admin', { headers: { Cookie: cookie.split(';')[0] } });
+  assert.equal(await f.auth.adminSessionIdentity(request, f.env), null);
+  assert.equal((await f.auth.adminSessionIdentity(request, f.env, { allowInvitation: true })).status, 'invited');
 });
 test('invited operator must accept before using admin APIs, and Google sub remains the identity if email changes', async () => {
   const f = await fixture(); const pending = await invite(f);

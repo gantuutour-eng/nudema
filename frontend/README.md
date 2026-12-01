@@ -53,6 +53,7 @@ uses the built preview on port 4323, where the existing HTML pages are served.
 - `src/lib/images.ts`: gallery `standard-v1` (1600px, WebP .82) and detail `detail-v3` (2000px / 32MP, WebP .96), matching the operational uploader.
 - `NudemaStore.saveProductsAsync`: product-only server-confirmed save, with stock concurrency checks. `catalog.saveAsync` is reserved for taxonomy edits, which intentionally preserve stock.
 - Admin identity and role checks come from `/api/admin/state`. The existing server middleware remains authoritative. No client-side credential or role bypass is added to deployed pages.
+- React admin Google sign-in returns active members to `/admin?ui=react` using the existing browser-bound OAuth state. Pending invitees still accept through the existing onboarding screen.
 
 Do not add another legacy theme stylesheet or mount the generated DC runtime
 inside the React root. The two classic store/cart scripts in `index.html` are
