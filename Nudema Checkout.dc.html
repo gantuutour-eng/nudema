@@ -10,10 +10,10 @@
 <script defer src="/support.js?v=20261116-r2"></script>
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
-<link rel="stylesheet" href="/storefront-queenit.css?v=20261117-r9">
+<link rel="stylesheet" href="/storefront-queenit.css?v=20261201-r1">
 <script defer src="/storefront-ui.js?v=20261117-r8"></script>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#7651d4">
+<meta name="theme-color" content="#00a1ff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nudema">
@@ -31,10 +31,10 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: 'Manrope', -apple-system, sans-serif; color: #1a1c1a; background: #fff; -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Manrope', -apple-system, sans-serif; color: var(--nd-text); background: #fff; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
-  a:hover { color: #1e46c8; }
-  input::placeholder { color: #b3bab4; }
+  a:hover { color: var(--nd-primary); }
+  input::placeholder { color: var(--nd-muted); }
 </style>
 <link rel="stylesheet" href="/responsive.css?v=20261116-r2">
 <script src="/image-slot.js?v=20261116-r2"></script>
@@ -53,36 +53,36 @@
     <section class="co-grid" style="max-width:1080px;margin:0 auto;padding:40px 40px 80px;display:grid;grid-template-columns:1fr 360px;gap:32px;align-items:start;">
       <div>
         <!-- delivery -->
-        <div style="border:1px solid #eee;border-radius:16px;padding:26px 28px;margin-bottom:22px;">
+        <div style="border:1px solid var(--nd-line);border-radius:16px;padding:26px 28px;margin-bottom:22px;">
           <sc-if value="{{ true }}" hint-placeholder-val="{{ true }}">
             <div>
-              <h2 style="font-size:17px;font-weight:800;margin:0 0 16px;color:#00b6d4;">Захиалагчийн мэдээлэл</h2>
+              <h2 style="font-size:17px;font-weight:800;margin:0 0 16px;color:var(--nd-primary);">Захиалагчийн мэдээлэл</h2>
               <div class="co-two" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px;">
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Овог нэр <span style="color:#e0392f;">*</span></label>
-                  <input value="{{ customerName }}" onChange="{{ onCustomerName }}" autocomplete="name" placeholder="Овог нэрээ бичнэ үү" style="width:100%;height:48px;border:1px solid #d7ddd7;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;">
+                  <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Овог нэр <span style="color:var(--nd-primary);">*</span></label>
+                  <input value="{{ customerName }}" onChange="{{ onCustomerName }}" autocomplete="name" placeholder="Овог нэрээ бичнэ үү" style="width:100%;height:48px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;">
                 </div>
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Утасны дугаар <span style="color:#e0392f;">*</span></label>
-                  <input value="{{ phone }}" onChange="{{ onPhone }}" inputmode="tel" autocomplete="tel" placeholder="99xxxxxx" style="width:100%;height:48px;border:1px solid #d7ddd7;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;">
+                  <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Утасны дугаар <span style="color:var(--nd-primary);">*</span></label>
+                  <input value="{{ phone }}" onChange="{{ onPhone }}" inputmode="tel" autocomplete="tel" placeholder="99xxxxxx" style="width:100%;height:48px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;">
                 </div>
               </div>
 
-              <h2 style="font-size:17px;font-weight:800;margin:0 0 14px;color:#00b6d4;">Хүргэлтийн мэдээлэл</h2>
+              <h2 style="font-size:17px;font-weight:800;margin:0 0 14px;color:var(--nd-primary);">Хүргэлтийн мэдээлэл</h2>
 
-              <div style="font-size:12px;font-weight:700;color:#5c6660;margin-bottom:8px;">Хүргэлтийн бүс</div>
-              <div style="border:1px solid #f3b6b6;background:#fdf2f2;border-radius:12px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;margin-bottom:22px;">
-                <span style="width:16px;height:16px;border-radius:50%;border:5px solid #e0392f;flex:0 0 auto;margin-top:2px;"></span>
+              <div style="font-size:12px;font-weight:700;color:var(--nd-text);margin-bottom:8px;">Хүргэлтийн бүс</div>
+              <div style="border:1px solid var(--nd-primary);background:var(--nd-primary-light);border-radius:12px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;margin-bottom:22px;">
+                <span style="width:16px;height:16px;border-radius:50%;border:5px solid var(--nd-primary);flex:0 0 auto;margin-top:2px;"></span>
                 <div style="flex:1;">
-                  <div style="font-size:14px;font-weight:700;color:#333333;margin-bottom:4px;">Улаанбаатар</div>
-                  <div style="font-size:12px;line-height:1.6;color:#8a7070;">Зүүн–амгалан. Хойшоо-7 буудал хүртэл. Ураншаа–зайсан хүртэл, буянт ухаа 1,2. Баруун тийшээ–орбитын тойрог, баян хошууны тойрог. {{ deliveryPolicyText }}</div>
+                  <div style="font-size:14px;font-weight:700;color:var(--nd-text);margin-bottom:4px;">Улаанбаатар</div>
+                  <div style="font-size:12px;line-height:1.6;color:var(--nd-muted);">Зүүн–амгалан. Хойшоо-7 буудал хүртэл. Ураншаа–зайсан хүртэл, буянт ухаа 1,2. Баруун тийшээ–орбитын тойрог, баян хошууны тойрог. {{ deliveryPolicyText }}</div>
                 </div>
-                <span style="font-size:13px;font-weight:800;color:#e0392f;white-space:nowrap;">{{ shippingFee }}</span>
+                <span style="font-size:13px;font-weight:800;color:var(--nd-primary);white-space:nowrap;">{{ shippingFee }}</span>
               </div>
 
               <div style="margin-bottom:16px;">
-                <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Хот / Аймаг <span style="color:#e0392f;">*</span></label>
-                <select value="{{ city }}" onChange="{{ onCity }}" style="width:100%;height:48px;border:1px solid #d7ddd7;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:#2a302b;">
+                <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Хот / Аймаг <span style="color:var(--nd-primary);">*</span></label>
+                <select value="{{ city }}" onChange="{{ onCity }}" style="width:100%;height:48px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:var(--nd-text);">
                   <sc-for list="{{ cities }}" as="c" hint-placeholder-count="22">
                     <option value="{{ c }}">{{ c }}</option>
                   </sc-for>
@@ -91,8 +91,8 @@
 
               <div class="co-two" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Сум / Дүүрэг <span style="color:#e0392f;">*</span></label>
-                  <select value="{{ district }}" onChange="{{ onDistrict }}" style="width:100%;height:48px;border:1px solid #d7ddd7;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:#2a302b;">
+                  <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Сум / Дүүрэг <span style="color:var(--nd-primary);">*</span></label>
+                  <select value="{{ district }}" onChange="{{ onDistrict }}" style="width:100%;height:48px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:var(--nd-text);">
                     <option value="">Сум/Дүүрэг сонгох</option>
                     <sc-for list="{{ districts }}" as="d" hint-placeholder-count="9">
                       <option value="{{ d }}">{{ d }}</option>
@@ -100,8 +100,8 @@
                   </select>
                 </div>
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Баг / Хороо <span style="color:#e0392f;">*</span></label>
-                  <select value="{{ khoroo }}" onChange="{{ onKhoroo }}" style="width:100%;height:48px;border:1px solid #d7ddd7;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:#2a302b;">
+                  <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Баг / Хороо <span style="color:var(--nd-primary);">*</span></label>
+                  <select value="{{ khoroo }}" onChange="{{ onKhoroo }}" style="width:100%;height:48px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;color:var(--nd-text);">
                     <option value="">Баг/Хороо сонгох</option>
                     <sc-for list="{{ khoroos }}" as="k" hint-placeholder-count="12">
                       <option value="{{ k }}">{{ k }}</option>
@@ -111,30 +111,30 @@
               </div>
 
               <div style="margin-bottom:16px;">
-                <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Хүргэлтийн хаяг <span style="color:#e0392f;">*</span></label>
-                <textarea value="{{ address }}" onChange="{{ onAddress }}" autocomplete="street-address" placeholder="Байр, орц, давхар, тоот дэлгэрэнгүй бичнэ үү" style="width:100%;height:84px;border:1px solid #d7ddd7;border-radius:10px;padding:12px 14px;font-family:inherit;font-size:14px;resize:none;"></textarea>
+                <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Хүргэлтийн хаяг <span style="color:var(--nd-primary);">*</span></label>
+                <textarea value="{{ address }}" onChange="{{ onAddress }}" autocomplete="street-address" placeholder="Байр, орц, давхар, тоот дэлгэрэнгүй бичнэ үү" style="width:100%;height:84px;border:1px solid var(--nd-line);border-radius:10px;padding:12px 14px;font-family:inherit;font-size:14px;resize:none;"></textarea>
               </div>
 
               <div style="margin-bottom:16px;">
-                <label style="font-size:12px;font-weight:600;color:#5c6660;display:block;margin-bottom:6px;">Нэмэлт мэдээлэл</label>
-                <textarea value="{{ note }}" onChange="{{ onNote }}" placeholder="Жишээ: Хаалганы код, ажлын цаг г.м" style="width:100%;height:74px;border:1px solid #d7ddd7;border-radius:10px;padding:12px 14px;font-family:inherit;font-size:14px;resize:none;"></textarea>
+                <label style="font-size:12px;font-weight:600;color:var(--nd-text);display:block;margin-bottom:6px;">Нэмэлт мэдээлэл</label>
+                <textarea value="{{ note }}" onChange="{{ onNote }}" placeholder="Жишээ: Хаалганы код, ажлын цаг г.м" style="width:100%;height:74px;border:1px solid var(--nd-line);border-radius:10px;padding:12px 14px;font-family:inherit;font-size:14px;resize:none;"></textarea>
               </div>
             </div>
           </sc-if>
         </div>
 
         <!-- order items -->
-        <div style="border:1px solid #eee;border-radius:16px;padding:26px 28px;margin-bottom:22px;">
-          <h2 style="font-size:18px;font-weight:800;margin:0 0 6px;color:#333333;">Захиалгын бараа</h2>
+        <div style="border:1px solid var(--nd-line);border-radius:16px;padding:26px 28px;margin-bottom:22px;">
+          <h2 style="font-size:18px;font-weight:800;margin:0 0 6px;color:var(--nd-text);">Захиалгын бараа</h2>
           <sc-for list="{{ items }}" as="it" hint-placeholder-count="2">
-            <div style="display:flex;gap:16px;padding:18px 0;border-bottom:1px solid #f0f2f0;align-items:center;">
-              <div style="width:70px;height:70px;background:#f4f5f3;border-radius:10px;overflow:hidden;position:relative;flex:0 0 auto;">
+            <div style="display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--nd-line);align-items:center;">
+              <div style="width:70px;height:70px;background:var(--nd-surface);border-radius:10px;overflow:hidden;position:relative;flex:0 0 auto;">
                 <sc-if value="{{ it.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ it.img }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></sc-if>
                 <sc-if value="{{ it.noImg }}" hint-placeholder-val="{{ true }}"><img src="/assets/storefront/package.svg" alt="Бүтээгдэхүүний зураг бэлтгэгдэж байна" style="width:100%;height:100%;object-fit:contain;"></sc-if>
               </div>
               <div style="flex:1;">
-                <div style="font-size:14px;font-weight:600;color:#2a302b;">{{ it.title }}</div>
-                <div style="font-size:12px;color:#9aa39c;margin-top:3px;">{{ it.option }} · {{ it.qty }} ширхэг</div>
+                <div style="font-size:14px;font-weight:600;color:var(--nd-text);">{{ it.title }}</div>
+                <div style="font-size:12px;color:var(--nd-muted);margin-top:3px;">{{ it.option }} · {{ it.qty }} ширхэг</div>
               </div>
               <div style="font-size:15px;font-weight:800;">{{ it.lineTotal }}</div>
             </div>
@@ -142,8 +142,8 @@
         </div>
 
         <!-- payment method -->
-        <div style="border:1px solid #eee;border-radius:16px;padding:26px 28px;">
-          <h2 style="font-size:18px;font-weight:800;margin:0 0 20px;color:#333333;">Төлбөрийн хэрэгсэл</h2>
+        <div style="border:1px solid var(--nd-line);border-radius:16px;padding:26px 28px;">
+          <h2 style="font-size:18px;font-weight:800;margin:0 0 20px;color:var(--nd-text);">Төлбөрийн хэрэгсэл</h2>
           <div class="co-two" style="display:grid;grid-template-columns:1fr;gap:12px;">
             <sc-for list="{{ methods }}" as="m" hint-placeholder-count="2">
               <button onClick="{{ m.onClick }}" style="{{ m.style }}">{{ m.label }}</button>
@@ -156,29 +156,29 @@
 
           <!-- bank transfer details (админы тохиргооноос) -->
           <sc-if value="{{ isBank }}" hint-placeholder-val="{{ true }}">
-            <div style="margin-top:20px;background:#f6f8fe;border:1px solid #dbe2fb;border-radius:14px;padding:22px 24px;">
-              <div style="font-size:14px;font-weight:800;color:#333333;margin-bottom:14px;">Шилжүүлэх дансны мэдээлэл</div>
+            <div style="margin-top:20px;background:var(--nd-surface);border:1px solid var(--nd-line);border-radius:14px;padding:22px 24px;">
+              <div style="font-size:14px;font-weight:800;color:var(--nd-text);margin-bottom:14px;">Шилжүүлэх дансны мэдээлэл</div>
 
               <sc-for list="{{ bankAccounts }}" as="b" hint-placeholder-count="1">
                 <div style="{{ b.wrapStyle }}">
                   <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
-                    <div style="display:flex;justify-content:space-between;"><span style="color:#8a90a3;">Банк</span><span style="font-weight:700;color:#333333;">{{ b.bank }}</span></div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:#8a90a3;">Дансны дугаар</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;color:#333333;font-variant-numeric:tabular-nums;">{{ b.number }}</span><button onClick="{{ b.onCopy }}" style="{{ copyBtnStyle }}">{{ b.copyLabel }}</button></span></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--nd-muted);">Банк</span><span style="font-weight:700;color:var(--nd-text);">{{ b.bank }}</span></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:var(--nd-muted);">Дансны дугаар</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;color:var(--nd-text);font-variant-numeric:tabular-nums;">{{ b.number }}</span><button onClick="{{ b.onCopy }}" style="{{ copyBtnStyle }}">{{ b.copyLabel }}</button></span></div>
                     <sc-if value="{{ b.hasHolder }}" hint-placeholder-val="{{ true }}">
-                      <div style="display:flex;justify-content:space-between;"><span style="color:#8a90a3;">Хүлээн авагч</span><span style="font-weight:700;color:#333333;">{{ b.holder }}</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--nd-muted);">Хүлээн авагч</span><span style="font-weight:700;color:var(--nd-text);">{{ b.holder }}</span></div>
                     </sc-if>
                   </div>
                 </div>
               </sc-for>
 
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding-top:14px;margin-top:14px;border-top:1px solid #dbe2fb;"><span style="color:#8a90a3;">Шилжүүлэх дүн</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:800;color:#00b6d4;">{{ total }}</span><button onClick="{{ copyAmount }}" style="{{ copyBtnStyle }}">{{ copyAmountLabel }}</button></span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding-top:14px;margin-top:14px;border-top:1px solid var(--nd-line);"><span style="color:var(--nd-muted);">Шилжүүлэх дүн</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:800;color:var(--nd-primary);">{{ total }}</span><button onClick="{{ copyAmount }}" style="{{ copyBtnStyle }}">{{ copyAmountLabel }}</button></span></div>
 
               <div style="margin-top:16px;">
-                <label style="font-size:12px;font-weight:600;color:#8a90a3;display:block;margin-bottom:6px;">Гүйлгээний утга (нэр)</label>
-                <input value="{{ payerName }}" onChange="{{ onPayerName }}" placeholder="Жишээ: Отгонцэцэг" style="width:100%;height:44px;border:1px solid #cdd5ee;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;">
+                <label style="font-size:12px;font-weight:600;color:var(--nd-muted);display:block;margin-bottom:6px;">Гүйлгээний утга (нэр)</label>
+                <input value="{{ payerName }}" onChange="{{ onPayerName }}" placeholder="Жишээ: Отгонцэцэг" style="width:100%;height:44px;border:1px solid var(--nd-line);border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;background:#fff;">
               </div>
               <sc-if value="{{ hasBankNote }}" hint-placeholder-val="{{ true }}">
-                <p style="font-size:12px;color:#8a90a3;line-height:1.7;margin:14px 0 0;">{{ bankNote }}</p>
+                <p style="font-size:12px;color:var(--nd-muted);line-height:1.7;margin:14px 0 0;">{{ bankNote }}</p>
               </sc-if>
             </div>
           </sc-if>
@@ -186,23 +186,23 @@
       </div>
 
       <!-- summary -->
-      <aside class="co-summary" style="background:#f7f8f6;border-radius:16px;padding:26px 24px;position:sticky;top:20px;">
-        <h3 style="font-size:16px;font-weight:800;margin:0 0 20px;color:#333333;">Төлбөрийн дүн</h3>
+      <aside class="co-summary" style="background:var(--nd-surface);border-radius:16px;padding:26px 24px;position:sticky;top:20px;">
+        <h3 style="font-size:16px;font-weight:800;margin:0 0 20px;color:var(--nd-text);">Төлбөрийн дүн</h3>
         <div style="display:flex;flex-direction:column;gap:14px;font-size:14px;">
-          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Барааны үнэ</span><span style="font-weight:600;">{{ subtotal }}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Хямдрал</span><span style="font-weight:600;color:#e0392f;">−{{ discount }}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Хүргэлт</span><span style="font-weight:600;color:#00b6d4;">{{ shippingLabel }}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--nd-muted);">Барааны үнэ</span><span style="font-weight:600;">{{ subtotal }}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--nd-muted);">Хямдрал</span><span style="font-weight:600;color:var(--nd-primary);">−{{ discount }}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--nd-muted);">Хүргэлт</span><span style="font-weight:600;color:var(--nd-primary);">{{ shippingLabel }}</span></div>
         </div>
-        <div style="border-top:1px solid #e4e7e3;margin:20px 0;padding-top:18px;display:flex;justify-content:space-between;align-items:baseline;">
+        <div style="border-top:1px solid var(--nd-line);margin:20px 0;padding-top:18px;display:flex;justify-content:space-between;align-items:baseline;">
           <span style="font-size:15px;font-weight:700;">Нийт төлбөр</span>
-          <span style="font-size:24px;font-weight:800;color:#00b6d4;">{{ total }}</span>
+          <span style="font-size:24px;font-weight:800;color:var(--nd-primary);">{{ total }}</span>
         </div>
         <sc-if value="{{ hasOrderError }}" hint-placeholder-val="{{ false }}">
           <div style="margin:0 0 12px;padding:10px 12px;border:1px solid #f3b6b6;background:#fff4f4;color:#b42318;border-radius:9px;font-size:12px;line-height:1.5;text-align:left;">{{ orderError }}</div>
         </sc-if>
         <button disabled="{{ payDisabled }}" onClick="{{ pay }}" style="{{ payBtnStyle }}">{{ payLabel }}</button>
-        <a href="Nudema%20Cart.dc.html" style="display:block;text-align:center;height:50px;line-height:50px;border:1px solid #cfd6d0;border-radius:12px;font-size:14px;font-weight:700;color:#3a423c;">Сагс руу буцах</a>
-        <p style="font-size:11px;color:#9aa39c;line-height:1.6;margin:16px 0 0;text-align:center;">Захиалга баталгаажуулснаар үйлчилгээний нөхцөл, хувийн мэдээлэл боловсруулах бодлогыг зөвшөөрсөнд тооцно.</p>
+        <a href="Nudema%20Cart.dc.html" style="display:block;text-align:center;height:50px;line-height:50px;border:1px solid var(--nd-line);border-radius:12px;font-size:14px;font-weight:700;color:var(--nd-text);">Сагс руу буцах</a>
+        <p style="font-size:11px;color:var(--nd-muted);line-height:1.6;margin:16px 0 0;text-align:center;">Захиалга баталгаажуулснаар үйлчилгээний нөхцөл, хувийн мэдээлэл боловсруулах бодлогыг зөвшөөрсөнд тооцно.</p>
       </aside>
     </section>
   </sc-if>
@@ -213,56 +213,56 @@
       <!-- bank: deposit pending -->
       <sc-if value="{{ isBankDone }}" hint-placeholder-val="{{ false }}">
         <div>
-          <div style="width:84px;height:84px;border-radius:50%;background:#eaeefe;display:flex;align-items:center;justify-content:center;margin:0 auto 28px;">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <div style="width:84px;height:84px;border-radius:50%;background:var(--nd-primary-light);display:flex;align-items:center;justify-content:center;margin:0 auto 28px;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--nd-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
           </div>
-          <h1 style="font-size:26px;font-weight:800;color:#333333;margin:0 0 12px;">Төлбөр хүлээгдэж байна</h1>
-          <p style="font-size:15px;color:#5c6660;line-height:1.7;margin:0 0 30px;">Захиалга үүслээ. Доорх данс руу шилжүүлэг хийсний дараа захиалга баталгаажна.<br>Захиалгын дугаар: <b style="color:#333333;">{{ orderNo }}</b></p>
-          <div style="background:#f6f8fe;border:1px solid #dbe2fb;border-radius:16px;padding:24px 26px;text-align:left;margin-bottom:22px;">
+          <h1 style="font-size:26px;font-weight:800;color:var(--nd-text);margin:0 0 12px;">Төлбөр хүлээгдэж байна</h1>
+          <p style="font-size:15px;color:var(--nd-text);line-height:1.7;margin:0 0 30px;">Захиалга үүслээ. Доорх данс руу шилжүүлэг хийсний дараа захиалга баталгаажна.<br>Захиалгын дугаар: <b style="color:var(--nd-text);">{{ orderNo }}</b></p>
+          <div style="background:var(--nd-surface);border:1px solid var(--nd-line);border-radius:16px;padding:24px 26px;text-align:left;margin-bottom:22px;">
             <sc-for list="{{ bankAccounts }}" as="b" hint-placeholder-count="1">
               <div style="{{ b.wrapStyle }}">
-                <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:14px;"><span style="color:#8a90a3;">Банк</span><span style="font-weight:700;color:#333333;">{{ b.bank }}</span></div>
-                <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:14px;align-items:center;"><span style="color:#8a90a3;">Дансны дугаар</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;color:#333333;font-variant-numeric:tabular-nums;">{{ b.number }}</span><button onClick="{{ b.onCopy }}" style="{{ copyBtnStyle }}">{{ b.copyLabel }}</button></span></div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:14px;"><span style="color:var(--nd-muted);">Банк</span><span style="font-weight:700;color:var(--nd-text);">{{ b.bank }}</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:14px;align-items:center;"><span style="color:var(--nd-muted);">Дансны дугаар</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:700;color:var(--nd-text);font-variant-numeric:tabular-nums;">{{ b.number }}</span><button onClick="{{ b.onCopy }}" style="{{ copyBtnStyle }}">{{ b.copyLabel }}</button></span></div>
                 <sc-if value="{{ b.hasHolder }}" hint-placeholder-val="{{ true }}">
-                  <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:#8a90a3;">Хүлээн авагч</span><span style="font-weight:700;color:#333333;">{{ b.holder }}</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:var(--nd-muted);">Хүлээн авагч</span><span style="font-weight:700;color:var(--nd-text);">{{ b.holder }}</span></div>
                 </sc-if>
               </div>
             </sc-for>
-            <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:14px;margin-top:4px;border-top:1px solid #dbe2fb;"><span style="color:#8a90a3;">Барааны дүн</span><span style="font-weight:700;color:#333333;">{{ completedSubtotalLabel }}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:14px;"><span style="color:#8a90a3;">Хүргэлт</span><span style="font-weight:700;color:#333333;">{{ completedShippingLabel }}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:14px;margin-top:4px;border-top:1px solid #dbe2fb;align-items:center;"><span style="color:#8a90a3;">Шилжүүлэх дүн</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:800;color:#00b6d4;">{{ total }}</span><button onClick="{{ copyAmount }}" style="{{ copyBtnStyle }}">{{ copyAmountLabel }}</button></span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:14px;margin-top:4px;border-top:1px solid var(--nd-line);"><span style="color:var(--nd-muted);">Барааны дүн</span><span style="font-weight:700;color:var(--nd-text);">{{ completedSubtotalLabel }}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:14px;"><span style="color:var(--nd-muted);">Хүргэлт</span><span style="font-weight:700;color:var(--nd-text);">{{ completedShippingLabel }}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:14px;margin-top:4px;border-top:1px solid var(--nd-line);align-items:center;"><span style="color:var(--nd-muted);">Шилжүүлэх дүн</span><span style="display:flex;align-items:center;gap:8px;"><span style="font-weight:800;color:var(--nd-primary);">{{ total }}</span><button onClick="{{ copyAmount }}" style="{{ copyBtnStyle }}">{{ copyAmountLabel }}</button></span></div>
           </div>
           <sc-if value="{{ hasBankNote }}" hint-placeholder-val="{{ true }}">
-            <p style="font-size:13px;color:#8a90a3;line-height:1.7;margin:0 0 26px;">⏱ {{ bankNote }}</p>
+            <p style="font-size:13px;color:var(--nd-muted);line-height:1.7;margin:0 0 26px;">⏱ {{ bankNote }}</p>
           </sc-if>
           <div style="display:flex;gap:12px;justify-content:center;">
-            <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:#00b6d4;color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
-            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid #cfd6d0;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
+            <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:var(--nd-primary);color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
+            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
           </div>
         </div>
       </sc-if>
       <!-- non-bank: success -->
       <sc-if value="{{ isOtherSuccess }}" hint-placeholder-val="{{ false }}">
         <div>
-          <div style="width:84px;height:84px;border-radius:50%;background:#eaeefe;display:flex;align-items:center;justify-content:center;margin:0 auto 28px;">
-            <span style="color:#00b6d4;font-size:40px;">✓</span>
+          <div style="width:84px;height:84px;border-radius:50%;background:var(--nd-primary-light);display:flex;align-items:center;justify-content:center;margin:0 auto 28px;">
+            <span style="color:var(--nd-primary);font-size:40px;">✓</span>
           </div>
-          <h1 style="font-size:26px;font-weight:800;color:#333333;margin:0 0 12px;">Захиалга амжилттай!</h1>
-          <p style="font-size:15px;color:#5c6660;line-height:1.7;margin:0 0 30px;">Таны захиалгыг хүлээн авлаа. Хүргэлт 2–3 хоногт хийгдэнэ.<br>Захиалгын дугаар: <b style="color:#333333;">{{ orderNo }}</b></p>
-          <div style="background:#f7f8f6;border-radius:16px;padding:24px 26px;text-align:left;margin-bottom:30px;">
-            <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px;"><span style="color:#8a938c;">Нийт төлбөр</span><span style="font-weight:800;color:#00b6d4;">{{ total }}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:#8a938c;">Хүргэх хаяг</span><span style="font-weight:600;text-align:right;max-width:60%;">УБ, Сүхбаатар дүүрэг, 1-р хороо</span></div>
+          <h1 style="font-size:26px;font-weight:800;color:var(--nd-text);margin:0 0 12px;">Захиалга амжилттай!</h1>
+          <p style="font-size:15px;color:var(--nd-text);line-height:1.7;margin:0 0 30px;">Таны захиалгыг хүлээн авлаа. Хүргэлт 2–3 хоногт хийгдэнэ.<br>Захиалгын дугаар: <b style="color:var(--nd-text);">{{ orderNo }}</b></p>
+          <div style="background:var(--nd-surface);border-radius:16px;padding:24px 26px;text-align:left;margin-bottom:30px;">
+            <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px;"><span style="color:var(--nd-muted);">Нийт төлбөр</span><span style="font-weight:800;color:var(--nd-primary);">{{ total }}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:var(--nd-muted);">Хүргэх хаяг</span><span style="font-weight:600;text-align:right;max-width:60%;">УБ, Сүхбаатар дүүрэг, 1-р хороо</span></div>
           </div>
           <div style="display:flex;gap:12px;justify-content:center;">
-            <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:#00b6d4;color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
-            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid #cfd6d0;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
+            <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:var(--nd-primary);color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
+            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
           </div>
         </div>
       </sc-if>
     </section>
   </sc-if>
 
-  <footer style="background:#00b6d4;color:#d3ddfb;">
+  <footer style="background:var(--nd-primary);color:#d3ddfb;">
    <div class="rs-footer" style="max-width:1280px;margin:0 auto;padding:50px 40px 46px;">
     <div style="font-size:22px;font-weight:800;letter-spacing:0.08em;color:#fff;margin-bottom:24px;">NUDEMA</div>
     <div style="display:flex;gap:26px;font-size:13px;font-weight:600;margin-bottom:26px;flex-wrap:wrap;">
@@ -437,7 +437,7 @@ class Component extends DCLogic {
     const methods = methodDefs.map(m => ({
       label: m.label,
       onClick: () => this.setState({ method: m.key }),
-      style: `border:1px solid ${methodKey === m.key ? '#00b6d4' : '#d7ddd7'};background:${methodKey === m.key ? '#eaeefe' : '#fff'};color:${methodKey === m.key ? '#00b6d4' : '#5c6660'};font-family:inherit;font-size:14px;font-weight:${methodKey === m.key ? 700 : 500};padding:15px 12px;border-radius:10px;cursor:pointer;`,
+      style: `border:1px solid ${methodKey === m.key ? 'var(--nd-primary)' : 'var(--nd-line)'};background:${methodKey === m.key ? 'var(--nd-primary-light)' : '#fff'};color:${methodKey === m.key ? 'var(--nd-primary)' : 'var(--nd-text)'};font-family:inherit;font-size:14px;font-weight:${methodKey === m.key ? 700 : 500};padding:15px 12px;border-radius:10px;cursor:pointer;`,
     }));
 
     const regions = (typeof window !== 'undefined' && window.MN_REGIONS) ? window.MN_REGIONS : { 'Улаанбаатар': [] };
@@ -466,7 +466,7 @@ class Component extends DCLogic {
       bank: a.bank, number: a.number, holder: a.holder || '',
       hasHolder: !!String(a.holder || '').trim(),
       // Олон данс бол тус бүрийг зураасаар тусгаарлана
-      wrapStyle: i > 0 ? 'border-top:1px solid #dbe2fb;padding-top:14px;margin-top:14px;' : '',
+      wrapStyle: i > 0 ? 'border-top:1px solid var(--nd-line);padding-top:14px;margin-top:14px;' : '',
       onCopy: () => this.copy(String(a.number).replace(/\s/g, ''), 'acc' + i),
       copyLabel: this.state.copied === ('acc' + i) ? '✓ Хууллаа' : 'Хуулах',
     }));
@@ -509,7 +509,7 @@ class Component extends DCLogic {
 
       orderNo: this.state.orderNo || 'NDM-20260720-4417',
       orderHref: 'Nudema%20Account.dc.html?order=' + encodeURIComponent(this.state.orderNo || ''),
-      copyBtnStyle: 'border:1px solid #cdd5ee;background:#fff;color:#00b6d4;font-family:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;',
+      copyBtnStyle: 'border:1px solid var(--nd-line);background:#fff;color:var(--nd-primary);font-family:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;',
       copyAmount: () => this.copy(String(completedGrand), 'amt'),
       copyAmountLabel: this.state.copied === 'amt' ? '✓ Хууллаа' : 'Хуулах',
 
@@ -521,7 +521,7 @@ class Component extends DCLogic {
       payDisabled: !!this.state.submitting || !rawItems.length || !bankAvailable,
       hasOrderError: !!this.state.orderError,
       orderError: this.state.orderError || '',
-      payBtnStyle: `width:100%;height:54px;background:${this.state.submitting || !rawItems.length || !bankAvailable ? '#8fa5ee' : '#00b6d4'};color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:16px;font-weight:800;cursor:${this.state.submitting ? 'wait' : (!rawItems.length || !bankAvailable ? 'not-allowed' : 'pointer')};margin-bottom:12px;`,
+      payBtnStyle: `width:100%;height:54px;background:${this.state.submitting || !rawItems.length || !bankAvailable ? 'var(--nd-disabled)' : 'var(--nd-primary)'};color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:16px;font-weight:800;cursor:${this.state.submitting ? 'wait' : (!rawItems.length || !bankAvailable ? 'not-allowed' : 'pointer')};margin-bottom:12px;`,
       payLabel: !bankAvailable ? 'Төлбөрийн данс тохируулаагүй байна' : (!rawItems.length ? 'Сагс хоосон байна' : (this.state.submitting ? 'Захиалга үүсгэж байна…' : 'Захиалга баталгаажуулах')),
       pay: () => bankAvailable && this.submitOrder({
         method: 'Данс шилжүүлэг',
