@@ -220,13 +220,18 @@
           </sc-if>
           <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">
             <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:var(--nd-primary);color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
-            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
+            <sc-if value="{{ canTrackOrder }}" hint-placeholder-val="{{ true }}"><a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a></sc-if>
           </div>
         </div>
       </sc-if>
+      <sc-if value="{{ orderStatusChanged }}" hint-placeholder-val="{{ false }}">
+        <h1 style="font-size:24px;">Захиалгын төлөв шинэчлэгдсэн байна</h1>
+        <p>Дахин шилжүүлэхээсээ өмнө захиалгынхаа төлөвийг шалгана уу.</p>
+        <sc-if value="{{ canTrackOrder }}" hint-placeholder-val="{{ true }}"><a href="{{ orderHref }}">Захиалга харах</a></sc-if>
+      </sc-if>
       <sc-if value="{{ receiptUnavailable }}" hint-placeholder-val="{{ false }}">
         <p role="status">Захиалгын дугаар: <b>{{ orderNo }}</b>. Дансны мэдээлэл түр харагдахгүй байна. Шилжүүлэхээсээ өмнө <a href="{{ helpMailto }}">хэрэглэгчийн төвтэй</a> холбогдоно уу.</p>
-        <a href="{{ orderHref }}">Захиалга харах</a>
+        <sc-if value="{{ canTrackOrder }}" hint-placeholder-val="{{ true }}"><a href="{{ orderHref }}">Захиалга харах</a></sc-if>
       </sc-if>
       <!-- non-bank: success -->
       <sc-if value="{{ isOtherSuccess }}" hint-placeholder-val="{{ false }}">
@@ -242,7 +247,7 @@
           </div>
           <div style="display:flex;gap:12px;justify-content:center;">
             <a href="Nudema%20Mongolia.dc.html" style="display:inline-block;background:var(--nd-primary);color:#fff;border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Дэлгүүр рүү буцах</a>
-            <a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a>
+            <sc-if value="{{ canTrackOrder }}" hint-placeholder-val="{{ true }}"><a href="{{ orderHref }}" style="display:inline-block;border:1px solid var(--nd-line);border-radius:12px;padding:14px 30px;font-size:15px;font-weight:700;">Захиалга харах</a></sc-if>
           </div>
         </div>
       </sc-if>
@@ -294,12 +299,18 @@ class Component extends DCLogic {
     try {
       if (window.location.hash === '#receipt') {
         const receipt = window.NudemaStorefront.readReceipt();
-        if (receipt) this.setState({
-          done: true, restoredReceipt: true,
-          orderNo: receipt.no, orderSubtotal: receipt.subtotal,
-          orderShipping: receipt.shipping, orderTotal: receipt.total,
-        });
-        else this.setState({ orderError: 'Энэ хөтчийн табд хадгалсан шилжүүлгийн мэдээлэл олдсонгүй.' });
+        if (receipt && receipt.member) {
+          fetch('/api/auth/account?order=' + encodeURIComponent(receipt.no), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(response => response.ok ? response.json() : null)
+             .then(body => body && body.selectedOrder?.no === receipt.no ? this.restoreReceipt(receipt, body.selectedOrder.status) : this.missingReceipt())
+            .catch(() => this.missingReceipt());
+        } else if (receipt?.guestToken) {
+          fetch('/api/orders/receipt', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ token: receipt.guestToken }) })
+            .then(response => response.ok ? response.json() : null)
+            .then(body => body && body.order?.no === receipt.no ? this.restoreReceipt(receipt, body.order.status) : this.missingReceipt())
+            .catch(() => this.missingReceipt());
+        } else if (receipt && NudemaStore.localPreview) this.restoreReceipt(receipt, 'pending');
+        else this.missingReceipt();
       }
       const params = new URLSearchParams(window.location.search || '');
       const add = params.get('add');
@@ -324,6 +335,16 @@ class Component extends DCLogic {
         }).catch(() => {});
     }
   }
+  restoreReceipt(receipt, status) {
+    this.setState({
+      done: true, restoredReceipt: true, orderStatus: status, orderMember: receipt.member, orderGuestToken: receipt.guestToken,
+      orderNo: receipt.no, orderSubtotal: receipt.subtotal,
+      orderShipping: receipt.shipping, orderTotal: receipt.total,
+    });
+  }
+  missingReceipt() {
+    this.setState({ orderError: 'Энэ хөтчийн табд хадгалсан шилжүүлгийн мэдээлэл олдсонгүй.' });
+  }
   componentWillUnmount() {
     if (this._unsub) this._unsub();
     clearTimeout(this._ct);
@@ -338,7 +359,7 @@ class Component extends DCLogic {
   fmt(n) { return NudemaStore.money(n) + '₮'; }
 
   submitOrder(payload, expectedQuote) {
-    if (this.state.submitting) return;
+    if (this.orderInFlight || this.state.done) return;
     if (!payload.items || !payload.items.length) return this.setState({ orderError: 'Сагс хоосон байна.' });
     const phone = String(this.state.phone || '').trim();
     const name = String(this.state.customerName || '').trim();
@@ -349,8 +370,17 @@ class Component extends DCLogic {
     if (!this.state.khoroo) return this.setState({ orderError: 'Баг / Хороогоо сонгоно уу.' });
     if (!address) return this.setState({ orderError: 'Хүргэлтийн хаягаа оруулна уу.' });
 
+    // Reserve a request key synchronously; React state alone does not prevent a double click.
+    const fingerprint = JSON.stringify(payload);
+    if (!this.requestAttempt || this.requestAttempt.fingerprint !== fingerprint) {
+      this.requestAttempt = { fingerprint, key: window.NudemaStorefront.orderRequestKey() };
+    }
+    if (!this.requestAttempt.key && !NudemaStore.localPreview) {
+      return this.setState({ orderError: 'Аюулгүй захиалга үүсгэх боломжгүй байна. Хуудсаа дахин ачаална уу.' });
+    }
+    this.orderInFlight = true;
     this.setState({ submitting: true, orderError: '' });
-    NudemaStore.createOrder(payload).then((order) => {
+    NudemaStore.createOrder({ ...payload, ...(this.requestAttempt.key ? { requestKey: this.requestAttempt.key } : {}) }).then((order) => {
       const expected = expectedQuote && typeof expectedQuote === 'object' ? expectedQuote : { total: expectedQuote };
       const serverSubtotal = order ? Number(order.subtotal) : NaN;
       const serverShipping = order ? Number(order.shipping) : NaN;
@@ -367,7 +397,9 @@ class Component extends DCLogic {
       if (!order || !order.no) throw new Error('Захиалгын дугаар ирсэнгүй. Дахин баталгаажуулахын өмнө хэрэглэгчийн төвтэй холбогдоно уу.');
       const savedReceipt = window.NudemaStorefront.saveReceipt({
         no: order.no, subtotal: completedSubtotal, shipping: completedShipping, total: completedTotal,
+        member: order.member === true, guestToken: order.receiptToken || '',
       });
+      this.requestAttempt = null;
       try {
         if (savedReceipt) window.history.replaceState(null, '', '/checkout#receipt');
       } catch (cause) {}
@@ -375,7 +407,11 @@ class Component extends DCLogic {
       this.setState({
         submitting: false,
         done: true,
-        orderNo: order && order.no ? order.no : '',
+        orderNo: order.no,
+        orderStatus: order.status || 'pending',
+        orderMember: order.member === true,
+        orderGuestToken: savedReceipt?.guestToken || '',
+        restoredReceipt: order.status ? order.status !== 'pending' : false,
         orderSubtotal: completedSubtotal,
         orderShipping: completedShipping,
         orderTotal: completedTotal,
@@ -386,7 +422,7 @@ class Component extends DCLogic {
         submitting: false,
         orderError: cause && cause.message ? cause.message : 'Захиалга үүсгэж чадсангүй. Дахин оролдоно уу.',
       });
-    });
+    }).finally(() => { this.orderInFlight = false; });
   }
 
   copy(text, key) {
@@ -499,8 +535,9 @@ class Component extends DCLogic {
       bankNote: settings.bankNote || '',
       hasBankNote: !!String(settings.bankNote || '').trim(),
       isBank: bankAvailable,
-      isBankDone: this.state.done && bankAvailable,
-      receiptUnavailable: this.state.done && !bankAvailable,
+      isBankDone: this.state.done && bankAvailable && (!this.state.orderStatus || this.state.orderStatus === 'pending'),
+      orderStatusChanged: this.state.done && Boolean(this.state.orderStatus) && this.state.orderStatus !== 'pending',
+      receiptUnavailable: this.state.done && (!this.state.orderStatus || this.state.orderStatus === 'pending') && !bankAvailable,
       transferTitle: this.state.restoredReceipt ? 'Хадгалсан шилжүүлгийн мэдээлэл' : 'Төлбөр хүлээгдэж байна',
       transferIntro: this.state.restoredReceipt
         ? 'Энэ нь захиалга үүсгэх үеийн дүн бөгөөд төлбөрийн одоогийн төлөв биш. Өмнө нь шилжүүлсэн бол дахин бүү шилжүүлээрэй.'
@@ -508,7 +545,8 @@ class Component extends DCLogic {
       isOtherSuccess: false,
 
       orderNo: this.state.orderNo || '',
-      orderHref: 'Nudema%20Account.dc.html?order=' + encodeURIComponent(this.state.orderNo || ''),
+      orderHref: this.state.orderMember ? '/account?order=' + encodeURIComponent(this.state.orderNo || '') : '/account#receipt',
+      canTrackOrder: Boolean(this.state.orderMember || this.state.orderGuestToken),
       copyBtnStyle: 'border:1px solid var(--nd-line);background:#fff;color:var(--nd-primary);font-family:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;',
       copyReference: () => this.copy(this.state.orderNo, 'ref'),
       copyReferenceLabel: this.state.copied === 'ref' ? '✓ Хууллаа' : 'Дугаар хуулах',

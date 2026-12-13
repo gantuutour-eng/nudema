@@ -1,5 +1,6 @@
 import { dbFrom, ensureSchema, json, error, makeOrderNo, readState } from '../_lib.js';
-import { sessionUser } from '../_auth.js';
+import { randomHex, sessionUser, sha256 } from '../_auth.js';
+import { validReceiptToken, receiptHash, expiryDate, orderSummary } from '../_order-receipt.js';
 import { readCatalog, createStockOrder } from '../_inventory.js';
 
 function cleanText(value, max = 300) {
@@ -7,6 +8,7 @@ function cleanText(value, max = 300) {
 }
 
 export async function onRequestPost(context) {
+  let retry;
   try {
     const body = await context.request.json();
     const items = Array.isArray(body.items) ? body.items : [];
@@ -15,6 +17,32 @@ export async function onRequestPost(context) {
     const db = dbFrom(context);
     await ensureSchema(db);
     const account = await sessionUser(db, context.request);
+    const clientToken = body.requestKey;
+    if (clientToken != null && !validReceiptToken(clientToken)) return error('Захиалгын хүсэлтийн код буруу байна.');
+    const token = clientToken || randomHex();
+    const request = {
+      requestHash: await receiptHash(token),
+      userId: account?.id || null,
+      bodyHash: await sha256(JSON.stringify([items, body.customer || {}])),
+      expiresAt: expiryDate(),
+    };
+    const result = (summary, status, replayed = false) => json({
+      ok: true, order: summary, member: Boolean(account), replayed,
+      ...(account ? {} : { receiptToken: token }),
+    }, status);
+    retry = async () => {
+      const row = await db.prepare(`SELECT r.user_id,r.body_hash,r.expires_at,o.status,o.payload
+        FROM order_requests r JOIN orders o ON o.order_no=r.order_no WHERE r.request_hash=?`)
+        .bind(request.requestHash).first();
+      if (!row) return null;
+      if (row.user_id !== request.userId || row.body_hash !== request.bodyHash || row.expires_at <= new Date().toISOString()) {
+        return error('Энэ хүсэлтийг дахин ашиглах боломжгүй байна. Сагсаа шалгана уу.', 409);
+      }
+      return result({ ...orderSummary(row), inventoryDeducted: true }, 200, true);
+    };
+    const previous = await retry();
+    if (previous) return previous;
+
     const state = await readState(db, ['settings']);
     const snapshot = await readCatalog(db);
     const products = snapshot.products;
@@ -26,13 +54,14 @@ export async function onRequestPost(context) {
     let subtotal = 0;
     for (const requested of items) {
       const product = products.find((item) => Number(item.id) === Number(requested.id));
-      const qty = Math.max(1, Math.min(99, Number(requested.qty) || 1));
+      const qty = Number(requested.qty ?? 1);
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > 99) return error('Барааны тоо ширхэг буруу байна.');
       if (!product) return error(`Unknown product: ${requested.id}`);
       const combinedQty = (quantities.get(Number(product.id)) || 0) + qty;
-      if (Number(product.stock) < combinedQty) return error(`Not enough stock: ${product.title}`);
+      if (Number(product.stock) < combinedQty) return (await retry()) || error(`Not enough stock: ${product.title}`);
       quantities.set(Number(product.id), combinedQty);
       const options = Array.isArray(product.options) ? product.options.filter((option) => option && option.label) : [];
-      const optionIndex = Math.min(Math.max(0, Number(requested.optionIndex) || 0), Math.max(0, options.length - 1));
+      const optionIndex = Math.min(Math.max(0, Math.floor(Number(requested.optionIndex) || 0)), Math.max(0, options.length - 1));
       const option = options[optionIndex] || null;
       const unit = (Number(product.price) || 0) + (option ? Number(option.add) || 0 : 0);
       subtotal += unit * qty;
@@ -78,17 +107,17 @@ export async function onRequestPost(context) {
       inventoryDeducted: true,
     };
 
-    await createStockOrder(db, snapshot, order);
-    if (account) {
-      await db.prepare('INSERT INTO user_orders (order_no, user_id) VALUES (?, ?)').bind(order.no, account.id).run();
-    }
-
-    return json({ ok: true, order }, 201);
+    await createStockOrder(db, snapshot, order, request);
+    return result({ ...orderSummary({ payload: JSON.stringify(order), status: order.status }), inventoryDeducted: true }, 201);
   } catch (cause) {
-    if (cause.status) return error(cause.message, cause.status);
-    if (cause && cause.message && cause.message.includes('UNIQUE')) {
-      return error('Please retry the order.', 409);
-    }
-    return error('Could not create the order.', 500, cause.message);
+    // D1 batch rolls back on a duplicate key; if the earlier submit committed use that receipt.
+    try {
+      const previous = retry && await retry();
+      if (previous) return previous;
+    } catch (ignored) {}
+    if (cause instanceof SyntaxError) return error('Захиалгын мэдээлэл буруу байна.');
+    if (cause && cause.status) return error(cause.message, cause.status);
+    if (cause && cause.message && cause.message.includes('UNIQUE')) return error('Захиалгаа дахин шалгана уу.', 409);
+    return error('Захиалга үүсгэж чадсангүй.', 500);
   }
 }

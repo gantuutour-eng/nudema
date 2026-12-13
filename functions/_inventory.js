@@ -49,15 +49,21 @@ export function adjustStock(products, items, direction) {
   return next;
 }
 
-export async function createStockOrder(db, snapshot, order) {
+export async function createStockOrder(db, snapshot, order, request = null) {
   const products = adjustStock(snapshot.products, order.items, -1);
-  const result = await db.batch([
+  const statements = [
     db.prepare("UPDATE app_state SET value=?,updated_at=datetime('now') WHERE name='products' AND value=?")
       .bind(JSON.stringify(products), snapshot.raw),
     db.prepare(`INSERT INTO orders (order_no,status,customer_email,customer_phone,payload,created_at,updated_at)
       SELECT ?,?,?,?,?,?,datetime('now') WHERE changes()>0`)
       .bind(order.no, order.status, order.email, order.phone, JSON.stringify(order), order.createdAt),
-  ]);
+  ];
+  // Same transaction as stock and order; a conflict must not leave an unlinked order.
+  if (request?.userId) statements.push(db.prepare(`INSERT INTO user_orders (order_no,user_id)
+    SELECT ?,? WHERE changes()>0`).bind(order.no, request.userId));
+  if (request) statements.push(db.prepare(`INSERT INTO order_requests (request_hash,order_no,user_id,body_hash,expires_at)
+    SELECT ?,?,?,?,? WHERE changes()>0`).bind(request.requestHash, order.no, request.userId, request.bodyHash, request.expiresAt));
+  const result = await db.batch(statements);
   if (!result[1].meta.changes) throw inventoryError('Үлдэгдэл эсвэл үнэ өөрчлөгдсөн. Сагсаа шинэчлээд дахин оролдоно уу.');
 }
 
