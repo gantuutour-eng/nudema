@@ -1,0 +1,66 @@
+// Shared rules for public recommendations, review display and the checkout receipt.
+(function (window) {
+  'use strict';
+
+  const RECEIPT_KEY = 'nudema.checkout.receipt.v1';
+  const RECEIPT_TTL = 24 * 60 * 60 * 1000;
+  const inStock = (p) => Number(p && p.stock) > 0;
+
+  function prioritizeStock(products) {
+    return products.filter(inStock).concat(products.filter(p => !inStock(p)));
+  }
+
+  function recommend(products) {
+    const available = products.filter(inStock);
+    return available.length ? available : products.slice();
+  }
+
+  function reviewSummary(product) {
+    const count = Number(String(product.count ?? '').replace(/[\s,]/g, ''));
+    const rating = Number(product.rating);
+    const valid = Number.isSafeInteger(count) && count > 0 && Number.isFinite(rating) && rating >= 1 && rating <= 5;
+    return valid ? { count, rating } : { count: 0, rating: 0 };
+  }
+
+  function reviewsFor(product, reviews) {
+    const norm = (value) => String(value ?? '').trim().toLocaleLowerCase();
+    const title = norm(product.title);
+    const tokens = title.split(/\s+/).filter(t => t.length > 3);
+    return reviews.filter(r => {
+      const rating = Number(r.rating);
+      if (r.hidden || !Number.isFinite(rating) || rating < 1 || rating > 5) return false;
+      if (r.productId != null && String(r.productId).trim()) return String(r.productId) === String(product.id);
+      return Boolean(title) && (norm(r.product) === title || (reviewSummary(product).count > 0 &&
+        tokens.some(t => norm(r.product).includes(t))));
+    });
+  }
+
+  function safeReceipt(receipt, now) {
+    if (!receipt || !/^NDM-[A-Za-z0-9-]{4,64}$/.test(receipt.no || '')) return null;
+    if (!Number.isFinite(receipt.savedAt) || receipt.savedAt > now || now - receipt.savedAt >= RECEIPT_TTL) return null;
+    const amounts = [receipt.subtotal, receipt.shipping, receipt.total];
+    if (!amounts.every(value => Number.isSafeInteger(value) && value >= 0) || amounts[0] + amounts[1] !== amounts[2]) return null;
+    return { no: receipt.no, subtotal: amounts[0], shipping: amounts[1], total: amounts[2], savedAt: receipt.savedAt };
+  }
+
+  function saveReceipt(receipt) {
+    const now = Date.now();
+    const safe = safeReceipt(receipt && { ...receipt, savedAt: now }, now);
+    if (safe) {
+      try { window.sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(safe)); } catch (cause) { return null; }
+    }
+    return safe;
+  }
+
+  function readReceipt() {
+    try {
+      const safe = safeReceipt(JSON.parse(window.sessionStorage.getItem(RECEIPT_KEY)), Date.now());
+      if (!safe) window.sessionStorage.removeItem(RECEIPT_KEY);
+      return safe;
+    } catch (cause) {
+      return null;
+    }
+  }
+
+  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt };
+})(window);

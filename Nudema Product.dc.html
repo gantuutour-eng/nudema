@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="/pwa-install.css?v=20261116-r3">
 <script src="/nudema-store.js?v=20261117-r3"></script>
 <script defer src="/pwa-install.js?v=20261116-r3"></script>
+<script src="/storefront-policy.js?v=20261213-r1"></script>
 </head>
 <body class="nd-storefront">
 <x-dc>
@@ -107,8 +108,8 @@
       <a class="pd-brand-link" href="{{ brandHref }}">{{ productBrand }} <span aria-hidden="true">›</span></a>
       <h1 class="pd-title" style="font-size:28px;font-weight:800;line-height:1.32;margin:10px 0 14px;color:#333333;">{{ title }}</h1>
       <div class="pd-rating" style="display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:22px;">
-        <span style="color:#e0a020;font-weight:700;">★★★★★ {{ rating }}</span>
-        <span style="color:#9aa39c;">Сэтгэгдэл {{ count }}</span>
+        <sc-if value="{{ hasRating }}" hint-placeholder-val="{{ true }}"><span style="color:#955700;font-weight:700;">★ {{ rating }}</span><span style="color:#68716b;">Үнэлгээ: {{ count }}</span></sc-if>
+        <sc-if value="{{ noRating }}" hint-placeholder-val="{{ false }}"><span style="color:#68716b;">Одоогоор үнэлгээ байхгүй</span></sc-if>
       </div>
 
       <div class="pd-price-card">
@@ -437,8 +438,7 @@ class Component extends DCLogic {
       },
     };
     if (imageUrl) productSchema.image = [imageUrl];
-    const rating = Number(product.rating || 0);
-    const ratingCount = Number(product.count || 0);
+    const { rating, count: ratingCount } = window.NudemaStorefront.reviewSummary(product);
     if (rating > 0 && ratingCount > 0) {
       productSchema.aggregateRating = {
         '@type': 'AggregateRating',
@@ -583,11 +583,10 @@ class Component extends DCLogic {
     const hasDiscount = !!product.original && product.original > product.price;
 
     /* ---- Сэтгэгдэл: гарчгийн үгээр тааруулна ---- */
-    const norm = (s) => String(s || '').toLowerCase();
-    const tokens = norm(product.title).split(/\s+/).filter(t => t.length > 3);
-    const matched = allReviews.filter(r => !r.hidden && tokens.some(t => norm(r.product).includes(t)));
+    const matched = window.NudemaStorefront.reviewsFor(product, allReviews);
+    const reviewSummary = window.NudemaStorefront.reviewSummary(product);
     const reviews = matched.map(r => ({
-      user: r.name, rating: Number(r.rating || 5).toFixed(1), text: r.text,
+      user: r.name, rating: Number(r.rating).toFixed(1), text: r.text,
       hasReply: !!r.reply, reply: r.reply,
     }));
 
@@ -603,8 +602,9 @@ class Component extends DCLogic {
 
     const taxonomy = NudemaStore.catalog.normalizeTaxonomy(NudemaStore.read('taxonomy'));
     const department = taxonomy.categoryDepartments[product.category] || 'Бүх бүтээгдэхүүн';
-    const related = products
-      .filter(p => Number(p.id) !== Number(product.id))
+    const otherProducts = products.filter(p => Number(p.id) !== Number(product.id));
+    const related = window.NudemaStorefront.recommend(otherProducts)
+      .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
       .slice(0, 4)
       .map(p => ({
         id: p.id, title: p.title, price: fmt(p.price),
@@ -627,8 +627,10 @@ class Component extends DCLogic {
       category: product.category || 'Бүтээгдэхүүн',
       badge: product.badge || '',
       hasBadge: !!product.badge,
-      rating: product.rating,
-      count: product.count,
+      rating: reviewSummary.rating ? reviewSummary.rating.toFixed(1) : '',
+      count: reviewSummary.count ? money(reviewSummary.count) : '',
+      hasRating: reviewSummary.count > 0,
+      noRating: reviewSummary.count === 0,
       img: mainImg,
       hasImg: !!mainImg,
       noImg: !mainImg,

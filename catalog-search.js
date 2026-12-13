@@ -21,7 +21,7 @@
     render(false);
   }
   function render(updateUrl) {
-    var filtered = NudemaStore.catalog.filterProducts(products, tax, { q: input.value, department: group.value, category: category.value });
+    var filtered = window.NudemaStorefront.prioritizeStock(NudemaStore.catalog.filterProducts(products, tax, { q: input.value, department: group.value, category: category.value }));
     results.innerHTML = filtered.map(function (p) {
       return '<nudema-product-card product-id="' + esc(p.id) + '"></nudema-product-card>';
     }).join('');

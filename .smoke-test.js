@@ -34,6 +34,7 @@ const ctx = vm.createContext({
 ctx.globalThis = ctx;
 
 vm.runInContext(fs.readFileSync('nudema-store.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('storefront-policy.js', 'utf8'), ctx);
 
 /* ---- DCLogic stub ---- */
 vm.runInContext(`
