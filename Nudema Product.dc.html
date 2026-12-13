@@ -130,7 +130,7 @@
           <div style="display:flex;justify-content:space-between;gap:18px;"><span style="color:#8a938c;">Хүргэлтийн мэдээлэл</span><span style="color:#3a423c;text-align:right;">{{ shippingLine }}</span></div>
         </sc-if>
         <sc-if value="{{ hasPoints }}" hint-placeholder-val="{{ true }}">
-          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Урамшуулал</span><span style="color:#3a423c;">{{ points }} оноо ({{ pointsRate }})</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Гишүүний оноо (төлсний дараа)</span><span style="color:#3a423c;">{{ points }} оноо ({{ pointsRate }})</span></div>
         </sc-if>
         <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Нөөц</span><span style="{{ stockStyle }}">{{ stockLabel }}</span></div>
       </div>
@@ -160,7 +160,7 @@
         </div>
       </div>
       <sc-if value="{{ qtyCapped }}" hint-placeholder-val="{{ false }}">
-        <p style="font-size:12px;color:#e0730a;font-weight:600;margin:8px 2px 0;">Нөөцөд {{ stock }} {{ productUnit }} үлдсэн тул үүнээс олныг сонгох боломжгүй.</p>
+        <p style="font-size:12px;color:#e0730a;font-weight:600;margin:8px 2px 0;">Дээд хэмжээ: {{ qty }} {{ productUnit }}.</p>
       </sc-if>
 
       <!-- total -->
@@ -334,7 +334,7 @@
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
   // Класс талбар биш constructor — хуучин хөтчүүд класс талбарыг ойлгодоггүй.
-  constructor(props) { super(props); this.state = { qty: 1, option: 0, tab: 'detail', detailCount: 3 }; }
+  constructor(props) { super(props); this.state = { qty: 1, option: null, tab: 'detail', detailCount: 3 }; }
 
   componentDidMount() {
     this.reload();
@@ -557,19 +557,19 @@ class Component extends DCLogic {
     /* ---- Үнэ ба сонголт — админаас ирнэ ---- */
     const optionDefs = Array.isArray(product.options) ? product.options.filter(o => o && o.label) : [];
     const hasOptions = optionDefs.length > 0;
-    const oi = Math.min(this.state.option, Math.max(0, optionDefs.length - 1));
+    const oi = optionDefs.findIndex(o => o.label === this.state.option);
     const options = optionDefs.map((o, i) => ({
       // Нэмэлт төлбөрийг шошгон дээр автоматаар харуулна
       label: Number(o.add) > 0 ? `${o.label} (+${money(o.add)}₮)` : o.label,
-      onClick: () => this.setState({ option: i }),
+      onClick: () => this.setState({ option: o.label }),
       style: `border:1px solid ${oi === i ? '#00b6d4' : '#d7ddd7'};background:${oi === i ? '#eaeefe' : '#fff'};color:${oi === i ? '#00b6d4' : '#5c6660'};font-family:inherit;font-size:13px;font-weight:${oi === i ? 700 : 500};padding:11px 16px;border-radius:10px;cursor:pointer;`,
     }));
-    const optionAdd = hasOptions ? (Number(optionDefs[oi].add) || 0) : 0;
+    const optionAdd = oi >= 0 ? (Number(optionDefs[oi].add) || 0) : 0;
 
     const stock = Number(product.stock) || 0;
     const inStock = stock > 0;
     // Нөөцөөс олон ширхэг сонгуулахгүй
-    const maxQty = inStock ? stock : 1;
+    const maxQty = inStock ? Math.min(stock,99) : 1;
     const qty = Math.min(this.state.qty, maxQty);
     const unit = product.price + optionAdd;
     const total = unit * qty;
@@ -653,23 +653,23 @@ class Component extends DCLogic {
       // Барааны хүргэлтийн нэмэлт тэмдэглэл ба урамшуулал
       hasShipping: !!String(product.shipping || '').trim(),
       shippingLine: String(product.shipping || '').trim(),
-      hasPoints: Number(product.pointsRate) > 0,
-      pointsRate: Number(product.pointsRate) + '%',
-      points: money(Math.round(product.price * (Number(product.pointsRate) || 0) / 100)),
+      hasPoints: true,
+      pointsRate: '2%',
+      points: money(Math.floor(delivery.total * 0.02)),
       stock,
-      inStock,
+      inStock: inStock && (!hasOptions || oi >= 0),
       soldOut: !inStock,
       stockLabel: inStock ? `${money(stock)} ${product.unit || 'ширхэг'}` : 'Дууссан',
       stockStyle: `font-weight:700;color:${!inStock ? '#e0392f' : stock < 30 ? '#e0730a' : 'var(--nd-primary)'};`,
-      qtyCapped: this.state.qty > maxQty,
+      qtyCapped: this.state.qty >= maxQty,
 
       options,
       hasOptions,
-      optionLabel: hasOptions ? optionDefs[oi].label : 'Тоо ширхэг',
+      optionLabel: hasOptions ? (optionDefs[oi]?.label || 'Сонголтоо хийнэ үү') : 'Тоо ширхэг',
       qty,
       lineTotal: fmt(total),
-      cartHref: `Nudema%20Cart.dc.html?add=${encodeURIComponent(product.id)}&qty=${qty}&option=${oi}`,
-      checkoutHref: `Nudema%20Checkout.dc.html?add=${encodeURIComponent(product.id)}&qty=${qty}&option=${oi}`,
+      cartHref: `Nudema%20Cart.dc.html?add=${encodeURIComponent(product.id)}&qty=${qty}&option=${Math.max(oi,0)}&label=${encodeURIComponent(optionDefs[oi]?.label || '')}&base=${product.price}&unit=${unit}`,
+      checkoutHref: `Nudema%20Checkout.dc.html?shipping=${delivery.shipping}&add=${encodeURIComponent(product.id)}&qty=${qty}&option=${Math.max(oi,0)}&label=${encodeURIComponent(optionDefs[oi]?.label || '')}&base=${product.price}&unit=${unit}`,
       inc: () => this.setState(s => ({ qty: Math.min(maxQty, s.qty + 1) })),
       dec: () => this.setState(s => ({ qty: Math.max(1, s.qty - 1) })),
 

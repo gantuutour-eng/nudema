@@ -39,6 +39,7 @@ export async function onRequestGet(context) {
 
   const entries = STATIC_URLS.map((path) => sitemapEntry(`${SITE_ORIGIN}${path}`));
   for (const product of products) {
+    if (product.draft) continue;
     const id = Number(product && product.id);
     if (!Number.isFinite(id) || id < 1 || !String(product.title || '').trim()) continue;
     entries.push(sitemapEntry(

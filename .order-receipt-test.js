@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const database = require('./.test-db.cjs');
 const origin = 'https://example.invalid';
 const customer = {name:'Fixture Person', email:'fixture@example.invalid', phone:'00000000', address:'Fixture Address'};
-const payload = key => ({ requestKey: key, items: [{ id: 1, qty: 1 }], customer });
+const payload = key => ({ requestKey: key, shipping:5000, items: [{ basePrice:69000, unit:69000, optionLabel:'', id: 1, qty: 1 }], customer });
 const req = (path, body, cookie = '') => new Request(origin + path, {
   method: body ? 'POST' : 'GET', headers: { Cookie: cookie }, ...(body ? { body: JSON.stringify(body) } : {}),
 });
@@ -92,8 +92,59 @@ test('malformed quantities and option indices never change stock or create an or
   }
   assert.equal(f.db.sqlite.prepare('SELECT COUNT(*) AS n FROM orders').get().n,0);
   assert.equal(JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='products'").get().value)[0].stock,3);
-  const response=await f.order({...payload(key),items:[{id:1,qty:2,optionIndex:0}]});
+  const response=await f.order({...payload(key),items:[{basePrice:69000, unit:69000, optionLabel:'', id:1,qty:2,optionIndex:0}]});
   assert.equal(response.status,201);
   assert.equal((await response.json()).order.total,143000);
+  f.db.sqlite.close();
+});
+
+test('QA02/04/05 stale quotes and malformed phones never reserve inventory, retries recover the exact sale', async () => {
+  const f = await fixture();
+  const lib = await import('./functions/_lib.js');
+  const product = {id:1, title:'Serum', stock:10, price:65000, options:[{label:'50ml',add:4000},{label:'20ml',add:0}]};
+  await lib.writeState(f.db,'products',[product]);
+  const line = {id:1,qty:2,basePrice:65000,unit:69000,optionLabel:'50ml',optionIndex:1};
+  const request = {...payload('5'.repeat(64)),items:[line]};
+  for (const phone of ['','1','abcdefgh','123456789']) {
+    assert.equal((await f.order({...request,customer:{...customer,phone}})).status,400);
+  }
+  for (const change of [{unit:65000},{basePrice:69000},{optionLabel:'75ml'}]) {
+    assert.equal((await f.order({...request,items:[{...line,...change}]})).status,409);
+  }
+  assert.equal((await f.order({...request,shipping:0})).status,409);
+  const stock = () => JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='products'").get().value)[0].stock;
+  assert.equal(stock(),10);
+  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM orders').get().n,0);
+  request.customer={...customer,phone:'+976 1234-5678'};
+  const first = await (await f.order(request)).json();
+  assert.equal((await (await f.view({token:request.requestKey,recover:true})).json()).order.no,first.order.no);
+  assert.equal((await (await f.order(request)).json()).order.no,first.order.no);
+  assert.equal(stock(),8);
+  const item=JSON.parse(f.db.sqlite.prepare('SELECT payload FROM orders').get().payload).items[0];
+  assert.equal(item.optionLabel,'50ml'); assert.equal(item.optionIndex,0); assert.equal(item.title,'Serum');
+  f.db.sqlite.close();
+});
+
+test('QA06/07/09 member history boundaries, owner detail and Ulaanbaatar year rollover', async () => {
+  const f=await fixture();
+  const history=async (suffix='') => (await f.my('/api/auth/account'+suffix,f.cookies.owner)).json();
+  const {orderDate}=await import('./functions/_order-receipt.js');
+  assert.equal(orderDate({createdAt:'2026-12-31T15:59:59Z'}),'2026-12-31');
+  assert.equal(orderDate({createdAt:'2026-12-31T16:00:00Z'}),'2027-01-01');
+  assert.equal(orderDate({date:'1999-01-01'}),'1999-01-01');
+  assert.equal((await history()).nextOffset,null);
+  for(let i=0;i<12;i++){
+    const no='NDM-TEST-'+i;
+    const order={no,date:'2026-12-12',createdAt:'2026-12-12T16:00:01Z',items:[{title:'Serum',optionLabel:'50ml',qty:2,unit:100}],total:200};
+    f.db.sqlite.prepare("INSERT INTO orders(order_no,status,payload) VALUES(?,'pending',?)").run(no,JSON.stringify(order));
+    f.db.sqlite.prepare("INSERT INTO user_orders(order_no,user_id) VALUES(?,'owner')").run(no);
+    if(i===9 || i===10) assert.equal((await history()).nextOffset,i===9 ? null : 10);
+  }
+  const first=await history(), second=await history('?offset=10');
+  assert.equal(new Set([...first.orders,...second.orders].map(o=>o.no)).size,12);
+  assert.equal(second.nextOffset,null);
+  assert.equal(first.orders[0].date,'2026-12-13');
+  assert.equal(first.orders[0].items[0].optionLabel,'50ml');
+  assert.equal((await history('?order='+second.orders[1].no)).selectedOrder.no,second.orders[1].no);
   f.db.sqlite.close();
 });

@@ -1,3 +1,5 @@
+import { validateProducts, publishable } from './_catalog.js';
+
 export function inventoryError(message, status = 409) {
   const cause = new Error(message); cause.status = status; return cause;
 }
@@ -7,20 +9,47 @@ export async function readCatalog(db) {
   return { raw: row ? row.value : null, products: row ? JSON.parse(row.value) : [] };
 }
 
-// A normal product/category edit must not put sold units back into stock.
-export async function saveProducts(db, incoming, before, taxonomy) {
+const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const conflict = () => inventoryError('Бараа өөрчлөгдсөн. Өөрчлөлтөө шалгаад хуудсаа шинэчилнэ үү.');
+
+// Merge only fields changed since the editor opened. The conditional write below
+// also protects against a sale or edit between this read and the batch.
+export async function saveProducts(db, incoming, base, taxonomy) {
   const snapshot = await readCatalog(db);
-  const products = incoming.map(p => {
-    const current = snapshot.products.find(old => String(old.id) === String(p.id));
-    if (!current) return p;
-    if (taxonomy) return { ...p, stock: current.stock };
-    const base = before && before[String(p.id)];
-    if (base !== undefined && Number(p.stock) === Number(base)) return { ...p, stock: current.stock };
-    if (Number(current.stock) !== Number(base === undefined ? p.stock : base)) {
-      throw inventoryError('Үлдэгдэл өөрчлөгдсөн. Хуудсыг шинэчлээд дахин хадгална уу.');
+  if (snapshot.raw !== null && !Array.isArray(base)) throw conflict();
+  const byId = rows => new Map(rows.map(p => [String(p.id),p]));
+  const original = byId(base || []), live = byId(snapshot.products), submitted = byId(incoming);
+  const products = incoming.flatMap(p => {
+    const id = String(p.id), old = original.get(id), current = live.get(id);
+    if (!old) {
+      if (current) throw conflict();
+      if (!p.draft && !publishable(p)) throw inventoryError('Гол зураг болон тайлбар оруулна уу.',400);
+      return [{ ...p, inventoryKey: crypto.randomUUID() }];
     }
-    return p;
+    if (!current) {
+      if (!same(old,p)) throw conflict();
+      return [];
+    }
+    if (old.inventoryKey && old.inventoryKey !== current.inventoryKey) throw conflict();
+    const merged = {...current};
+    for (const key of new Set([...Object.keys(old), ...Object.keys(p)])) {
+      if (['id','inventoryKey','__proto__'].includes(key) || (taxonomy && key === 'stock') || same(p[key],old[key])) continue;
+      if (!same(current[key],old[key]) && (key === 'stock' || !same(current[key],p[key]))) throw conflict();
+      if (Object.hasOwn(p,key)) merged[key] = p[key];
+      else delete merged[key];
+    }
+    if (!merged.draft && !publishable(merged) && (current.draft || publishable(current) || (!current.showOnHome && merged.showOnHome)))
+      throw inventoryError('Гол зураг болон тайлбар оруулна уу.',400);
+    return [merged];
   });
+  for (const [id,current] of live) {
+    if (submitted.has(id)) continue;
+    if (!original.has(id)) products.push(current);
+    else if (!same(original.get(id),current)) throw conflict();
+  }
+  const issue = validateProducts(products);
+  if (issue) throw inventoryError(issue,400);
+  if (taxonomy && products.some(p => !taxonomy.categories.includes(p.category))) throw conflict();
   const value = JSON.stringify(products);
   const write = snapshot.raw === null
     ? db.prepare("INSERT OR IGNORE INTO app_state (name,value) VALUES ('products',?)").bind(value)
@@ -49,11 +78,11 @@ export function adjustStock(products, items, direction) {
   return next;
 }
 
-export async function createStockOrder(db, snapshot, order, request = null) {
+export async function createStockOrder(db, snapshot, order, request = null, settingsRaw = null) {
   const products = adjustStock(snapshot.products, order.items, -1);
   const statements = [
-    db.prepare("UPDATE app_state SET value=?,updated_at=datetime('now') WHERE name='products' AND value=?")
-      .bind(JSON.stringify(products), snapshot.raw),
+    db.prepare("UPDATE app_state SET value=?,updated_at=datetime('now') WHERE name='products' AND value=? AND (SELECT value FROM app_state WHERE name='settings') IS ?")
+      .bind(JSON.stringify(products), snapshot.raw, settingsRaw),
     db.prepare(`INSERT INTO orders (order_no,status,customer_email,customer_phone,payload,created_at,updated_at)
       SELECT ?,?,?,?,?,?,datetime('now') WHERE changes()>0`)
       .bind(order.no, order.status, order.email, order.phone, JSON.stringify(order), order.createdAt),
@@ -68,20 +97,40 @@ export async function createStockOrder(db, snapshot, order, request = null) {
 }
 
 const cancelled = status => status === 'cancel' || status === 'cancelled';
-export async function updateOrder(db, no, status) {
+export async function updateOrder(db, no, status, returns) {
   if (!['pending','paid','shipping','done','cancel','cancelled'].includes(status)) throw inventoryError('Захиалгын төлөв буруу байна.', 400);
   const row = await db.prepare('SELECT payload FROM orders WHERE order_no=?').bind(no).first();
   if (!row) throw inventoryError('Захиалга олдсонгүй.', 404);
   const order = JSON.parse(row.payload);
   const next = { ...order, status: cancelled(status) ? 'cancel' : status };
-  if (next.status === order.status) return { order };
+  const shipped = order.shipped || ['shipping','done'].includes(order.status);
+  next.shipped = !!shipped || ['shipping','done'].includes(next.status);
   const tracked = typeof order.inventoryDeducted === 'boolean';
-  const stockChange = tracked && order.inventoryDeducted === cancelled(next.status);
+  const confirming = returns !== undefined;
+  if (confirming && (!tracked || !shipped || !cancelled(order.status) || !cancelled(next.status) ||
+      !Array.isArray(returns) || returns.length !== order.items.length)) throw inventoryError('Буцаалтын мэдээлэл буруу байна.');
+  if (next.status === order.status && (!confirming || order.returned)) return { order };
+  if (cancelled(order.status) && !cancelled(next.status) && (shipped || order.inventoryReview))
+    throw inventoryError('Буцаалттай захиалгыг сэргээх боломжгүй.');
+  const stockChange = tracked && (confirming || (order.inventoryDeducted === cancelled(next.status) && !shipped));
   let products;
   let result;
   if (stockChange) {
     const snapshot = await readCatalog(db);
-    products = adjustStock(snapshot.products, order.items || [], cancelled(next.status) ? 1 : -1);
+    const matched = [];
+    for (const [i, item] of (order.items || []).entries()) {
+      const qty = confirming ? returns[i] : item.qty;
+      if (!Number.isSafeInteger(qty) || qty < 0 || qty > item.qty) throw inventoryError('Буцаах тоог шалгана уу.');
+      if (!qty) continue;
+      if (!item.inventoryKey || !snapshot.products.some(p => p.id === item.pid && p.inventoryKey === item.inventoryKey)) {
+        if (!cancelled(next.status)) throw inventoryError('Барааны холбоосыг шалгана уу.');
+        next.inventoryReview = true;
+        continue;
+      }
+      matched.push({ ...item, qty });
+    }
+    if (confirming) next.returned = returns;
+    products = adjustStock(snapshot.products, matched, cancelled(next.status) ? 1 : -1);
     next.inventoryDeducted = !cancelled(next.status);
     result = await db.batch([
       db.prepare(`UPDATE app_state SET value=?,updated_at=datetime('now') WHERE name='products' AND value=?

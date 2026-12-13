@@ -10,7 +10,7 @@ async function fixture(stock = 2) {
 }
 async function order(f, qty = 1) {
   const { onRequestPost } = await import('./functions/api/orders.js');
-  const response = await onRequestPost({ env: f.env, request: new Request(origin + '/api/orders', { method: 'POST', body: JSON.stringify({ items: [{ id: 1, qty }], customer: { name: 'Test', phone: '00000000', address: 'Local test' } }) }) });
+  const response = await onRequestPost({ env: f.env, request: new Request(origin + '/api/orders', { method: 'POST', body: JSON.stringify({ shipping:0, items: [{ basePrice:100, unit:100, optionLabel:'', id: 1, qty }], customer: { name: 'Test', phone: '00000000', address: 'Local test' } }) }) });
   return { status: response.status, body: await response.json() };
 }
 const catalog = f => JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='products'").get().value);
@@ -68,16 +68,16 @@ test('a product description save preserves stock already sold by a new order', a
   const f = await fixture(2), before = catalog(f); await order(f);
   const { onRequestPut } = await import('./functions/api/admin/store/[name].js');
   const put = value => onRequestPut({ env: f.env, params: { name: 'products' }, request: new Request(origin + '/api/admin/store/products', { method: 'PUT', body: JSON.stringify(value) }) });
-  assert.equal((await put({ value: [{ ...before[0], title: 'Edited' }], stockBefore: { 1: 2 } })).status, 200);
+  assert.equal((await put({ value: [{ ...before[0], title: 'Edited' }], productsBefore: before })).status, 200);
   assert.equal(catalog(f)[0].stock, 1); assert.equal(catalog(f)[0].title, 'Edited');
-  assert.equal((await put({ value: [{ ...product, stock: 10 }], stockBefore: { 1: 2 } })).status, 409);
+  assert.equal((await put({ value: [{ ...product, stock: 10 }], productsBefore: before })).status, 409);
   assert.equal(catalog(f)[0].stock, 1);
-  assert.equal((await put({ value: [{ ...product, stock: 10 }], stockBefore: { 1: 1 } })).status, 200); assert.equal(catalog(f)[0].stock, 10); f.db.sqlite.close();
+  assert.equal((await put({ value: [{ ...product, stock: 10 }], productsBefore: catalog(f) })).status, 200); assert.equal(catalog(f)[0].stock, 10); f.db.sqlite.close();
 });
 test('category rename preserves sold stock and commits the matching taxonomy', async () => {
   const f = await fixture(2), before = catalog(f); await order(f);
   const { onRequestPut } = await import('./functions/api/admin/catalog.js');
-  const response = await onRequestPut({ env: f.env, request: new Request(origin + '/api/admin/catalog', { method: 'PUT', body: JSON.stringify({ products: [{ ...before[0], category: 'B' }], taxonomy: { categories: ['B'], badges: [] }, stockBefore: { 1: 2 } }) }) });
+  const response = await onRequestPut({ env: f.env, request: new Request(origin + '/api/admin/catalog', { method: 'PUT', body: JSON.stringify({ products: [{ ...before[0], category: 'B' }], taxonomy: { categories: ['B'], badges: [] }, productsBefore: before }) }) });
   assert.equal(response.status, 200); assert.equal(catalog(f)[0].stock, 1); assert.equal(catalog(f)[0].category, 'B');
   assert.deepEqual(JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='taxonomy'").get().value).categories, ['B']); f.db.sqlite.close();
 });
@@ -90,4 +90,44 @@ test('known unimplemented default promises are corrected while custom copy is re
   const custom = { membershipBanner: { title: 'Custom promotion', description: 'Custom terms' } }; assert.deepEqual(storeCopy('content', custom), custom);
   const settings = storeCopy('settings', { bankNote: 'Гүйлгээний утгад захиалагчийн нэрийг заавал бичнэ үү. Төлбөр 24 цагийн дотор баталгаажаагүй бол захиалга автоматаар цуцлагдана.', orderNotify: true });
   assert.doesNotMatch(settings.bankNote, /24/); assert.equal(settings.orderNotify, false);
+});
+
+test('QA13 shipped cancellation waits for one explicit, bounded restock', async () => {
+  const f=await fixture(10), sale=(await order(f,3)).body.order;
+  const {updateOrder}=await import('./functions/_inventory.js');
+  for (const status of ['done','paid','cancel','cancel']) await updateOrder(f.db,sale.no,status);
+  assert.equal(catalog(f)[0].stock,7);
+  await assert.rejects(updateOrder(f.db,sale.no,'cancel',[4]),{status:409});
+  await updateOrder(f.db,sale.no,'cancel',[2]);
+  await updateOrder(f.db,sale.no,'cancel',[2]);
+  assert.equal(catalog(f)[0].stock,9);
+  f.db.sqlite.close();
+});
+
+test('QA14 replacement with reused numeric ID cannot receive another product’s stock', async () => {
+  const f=await fixture(), sale=(await order(f)).body.order;
+  await f.lib.writeState(f.db,'products',[{...product,title:'Toner',stock:8,inventoryKey:'different'}]);
+  const result=await patch(f,sale.no,'cancel');
+  assert.equal(result.body.order.inventoryReview,true);
+  assert.equal(catalog(f)[0].stock,8);
+  f.db.sqlite.close();
+});
+
+test('QA17/19 stale edits preserve simultaneous sales, merge distinct fields and reject overlapping prices', async () => {
+  const f=await fixture(5), base=catalog(f);
+  const {saveProducts}=await import('./functions/_inventory.js');
+  await order(f);
+  await saveProducts(f.db,[{...product,stock:5,price:70000}],base);
+  await saveProducts(f.db,[{...base[0],title:'Renamed'}],base);
+  const current=catalog(f)[0];
+  assert.equal(current.title,'Renamed');assert.equal(current.price,70000);assert.equal(current.stock,4);
+  await assert.rejects(saveProducts(f.db,[{...base[0],price:75000}],base),{status:409});
+  const draft={...product,id:2,draft:true};
+  await saveProducts(f.db,[current,draft],[current]);
+  const {onRequestGet}=await import('./functions/api/storefront.js');
+  const body=await (await onRequestGet({env:f.env})).json();
+  assert.deepEqual(body.data.products.map(p=>p.id),[1]);
+  const list=catalog(f);
+  await assert.rejects(saveProducts(f.db,[current,{...list[1],draft:false}],list),{status:400});
+  f.db.sqlite.close();
 });

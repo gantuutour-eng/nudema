@@ -181,6 +181,11 @@
     statuses: {},
   };
 
+  DEFAULTS.orders.forEach(order => order.items.forEach(item => {
+    const p = DEFAULTS.products.find(p => p.id === item.pid);
+    Object.assign(item, {title:p.title, category:p.category, unit:p.price});
+  }));
+
   // Production-ийн D1 хоосон эсвэл түр ачаалж байгаа үед үзүүлэх schema-only төлөв.
   // DEFAULTS дахь жишээ өгөгдөл нь зөвхөн file:// болон smoke test-д ашиглагдана.
   var EMPTY_DEFAULTS = {
@@ -293,9 +298,23 @@
     if (!PRODUCT_TYPES.some(function (t) { return t.value === form.productType; })) return 'Барааны төрлөө сонгоно уу.';
     var sku = String(form.sku || '').trim().toLocaleLowerCase();
     if (sku && products.some(function (p) { return String(p.id) !== String(editId) && String(p.sku || '').trim().toLocaleLowerCase() === sku; })) return 'SKU давхардсан байна. Өөр код оруулна уу.';
-    var price = String(form.price || '').replace(/,/g, '').trim();
-    var stock = String(form.stock == null ? '' : form.stock).replace(/,/g, '').trim();
-    var original = String(form.original || '').replace(/,/g, '').trim();
+    const whole = value => {
+      const text = String(value ?? '').trim().replace(/[\u00a0\u202f]/g,' ');
+      return /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)$/.test(text) ? text.replace(/[ ,]/g,'') : text ? 'invalid' : '';
+    };
+    const labels = new Set();
+    for (const o of form.options || []) {
+      const label = String(o.label || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+      if (!label || labels.has(label)) return 'Сонголтын нэр давхардсан эсвэл хоосон байна.';
+      labels.add(label);
+      if (whole(o.add) === 'invalid') return 'Нэмэлт үнэ буруу байна.';
+    }
+    if (form.draft === false && (!form.images?.[0] || !(String(form.desc || '').trim() ||
+        form.detailBlocks?.some(b => b?.type && (b.img || String(b.text || '').trim())))))
+      return 'Гол зураг болон тайлбар оруулна уу.';
+    var price = whole(form.price);
+    var stock = whole(form.stock);
+    var original = whole(form.original);
     if (!/^\d+$/.test(price) || !Number.isSafeInteger(Number(price)) || Number(price) <= 0) return 'Үнэ нь тэгээс их бүхэл тоо байна.';
     if (!/^\d+$/.test(stock) || !Number.isSafeInteger(Number(stock))) return 'Нөөц нь 0 эсвэл эерэг бүхэл тоо байна.';
     if (original && (!/^\d+$/.test(original) || !Number.isSafeInteger(Number(original)) || (Number(original) > 0 && Number(original) < Number(price)))) return 'Хуучин үнэ нь зарах үнээс бага байж болохгүй.';
@@ -415,7 +434,7 @@
   // алдааг залгичгүй мэдээлнэ.
   var write = function (name, value) {
     var key = KEYS[name];
-    var before = name === 'products' ? stockBefore(read('products')) : null;
+    var before = name === 'products' ? read('products') : null;
     var ok = true;
     try {
       setCached(name, JSON.stringify(value));
@@ -596,21 +615,18 @@
     return true;
   };
   var cacheCatalog = function (taxonomy, products, revision) { return cacheValues({ taxonomy: taxonomy, products: products }, revision); };
-  var stockBefore = function (products) {
-    var result = {}; products.forEach(function (p) { result[String(p.id)] = Number(p.stock); }); return result;
-  };
-
   var saveCatalogAsync = function (taxonomy, products) {
     if (!canFetchRemote || !isAdminPage) return Promise.resolve(cacheCatalog(taxonomy, products));
-    var snapshot = clone({ taxonomy: taxonomy, products: products, stockBefore: stockBefore(read('products')) });
+    var snapshot = clone({ taxonomy: taxonomy, products: products, productsBefore: read('products') });
     return queueSave({ name: 'taxonomy', resources: ['taxonomy', 'products'], url: '/api/admin/catalog', body: JSON.stringify(snapshot),
       commit: function (revision, body) { return cacheCatalog(snapshot.taxonomy, body.products || snapshot.products, revision); } });
   };
   // Product edits use the inventory endpoint. Catalog/category edits deliberately
   // preserve stock, so they must not be reused for an explicit stock adjustment.
-  var saveProductsAsync = function (products) {
+  var saveProductsAsync = function (products, editedBase) {
     if (!canFetchRemote || !isAdminPage) return Promise.resolve(cacheValues({ products: products }));
-    var snapshot = clone({ value: products, stockBefore: stockBefore(read('products')) });
+    var base = read('products').map(p => editedBase && p.id === editedBase.id ? editedBase : p);
+    var snapshot = clone({ value: products, productsBefore: base });
     return queueSave({ name: 'products', url: '/api/admin/store/products', body: JSON.stringify(snapshot),
       commit: function (revision, body) { return cacheValues({ products: body.products || snapshot.value }, revision); } });
   };
@@ -651,11 +667,11 @@
 
   var pushRemote = function (name, value, before) {
     if (!canFetchRemote || !isAdminPage || ADMIN_NAMES.indexOf(name) < 0) return Promise.resolve(true);
-    return queueSave({ name: name, url: '/api/admin/store/' + encodeURIComponent(name), body: JSON.stringify({ value: value, stockBefore: before }), retain: true,
+    return queueSave({ name: name, url: '/api/admin/store/' + encodeURIComponent(name), body: JSON.stringify({ value: value, productsBefore: before }), retain: true,
       commit: name === 'products' ? function (revision, body) { return !body.products || cacheValues({ products: body.products }, revision); } : null });
   };
-  var updateOrderStatus = function (no, status) {
-    return queueSave({ name: 'orders', url: '/api/admin/orders/' + encodeURIComponent(no), method: 'PATCH', body: JSON.stringify({ status: status }),
+  var updateOrderStatus = function (no, status, returns) {
+    return queueSave({ name: 'orders', url: '/api/admin/orders/' + encodeURIComponent(no), method: 'PATCH', body: JSON.stringify({ status: status, returns: returns }),
       commit: function (revision, body) {
         var orders = read('orders').map(function (o) { return o.no === no ? body.order : o; });
         var statuses = Object.assign({}, read('statuses')); statuses[no] = body.order.status;
@@ -678,6 +694,9 @@
       var unit = (Number(product.price) || 0) + (option ? Number(option.add) || 0 : 0);
       item.optionIndex = optionIndex;
       item.unit = unit;
+      item.title = product.title;
+      item.optionLabel = option?.label || '';
+      item.category = product.category;
       return sum + unit * item.qty;
     }, 0);
     var delivery = deliveryQuote(subtotal, settings);
@@ -786,12 +805,12 @@
       validateProduct: validateCatalogProduct,
       adminValues: catalogAdminValues,
       filterProducts: function (products, value, filters) {
-        var tax = normalizeTaxonomy(value), f = filters || {}, q = String(f.q || '').trim().toLocaleLowerCase();
+        var tax = normalizeTaxonomy(value), f = filters || {}, q = String(f.q || '').trim().toLocaleLowerCase().replace(/sp\s+skin/g,'spskin');
         return products.filter(function (p) {
           var department = tax.categoryDepartments[p.category] || '';
           if (f.department && f.department !== department) return false;
           if (f.category && f.category !== p.category) return false;
-          return !q || [p.title, p.category, department, p.desc, p.badge, p.sku, p.brand, p.manufacturer, p.country].concat((p.specifications || []).map(function (s) { return s.name + ' ' + s.value; })).join(' ').toLocaleLowerCase().includes(q);
+          return !q || [p.title, p.category, department, p.desc, p.badge, p.sku, p.brand, p.manufacturer, p.country].concat((p.specifications || []).map(function (s) { return s.name + ' ' + s.value; })).join(' ').toLocaleLowerCase().replace(/sp\s+skin/g,'spskin').includes(q);
         });
       },
       productInfo: function (p) {
@@ -801,7 +820,7 @@
     },
     // Дараагийн чөлөөт id
     nextId: function (list) {
-      var max = 0;
+      var max = Date.now() * 1000 + Math.floor(Math.random() * 999);
       (list || []).forEach(function (p) { if (Number(p.id) > max) max = Number(p.id); });
       return max + 1;
     },

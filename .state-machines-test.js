@@ -140,7 +140,7 @@ test('account totals exclude both existing cancellation spellings', async () => 
 test('stock checks combine all normal cart options/lines of one product', async () => {
   const { onRequestPost } = await import('./functions/api/orders.js'); const { ensureSchema, writeState } = await import('./functions/_lib.js');
   const db = database(); await ensureSchema(db); await writeState(db, 'products', [{ id: 1, title: 'Only one', price: 100, stock: 1 }]);
-  const response = await onRequestPost({ request: new Request('https://example.invalid/api/orders', { method: 'POST', body: JSON.stringify({ items: [{ id: 1, qty: 1 }, { id: 1, qty: 1 }], customer: { name: 'Test', phone: '123', address: 'Test' } }) }), env: { DB: db } });
+  const response = await onRequestPost({ request: new Request('https://example.invalid/api/orders', { method: 'POST', body: JSON.stringify({ shipping:0, items: [{ basePrice:100, unit:100, optionLabel:'', id: 1, qty: 1 }, { basePrice:100, unit:100, optionLabel:'', id: 1, qty: 1 }], customer: { name: 'Test', phone: '12345678', address: 'Test' } }) }), env: { DB: db } });
   assert.equal(response.status, 400); assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM orders').get().n, 0); db.sqlite.close();
 });
 test('the audit inventory has unique IDs and existing repository sources', () => {

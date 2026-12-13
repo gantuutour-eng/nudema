@@ -49,7 +49,7 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     const mobile = file.includes('Mobile');
     const product = (id, title) => ({ id, title, price: 1000, stock: 10, category: 'Category' });
     const base = { date: '2027-01-31', createdAt: '2027-01-31T16:05:00.000Z', customer: 'Buyer', email: 'a@example.invalid' };
-    const order = (no, status, pid, total) => ({ ...base, no, status, items: [{ pid, qty: 1, unit: total }], subtotal: total, total });
+    const order = (no, status, pid, total) => ({ ...base, no, status, items: [{ pid, title: pid === 2 ? "Confirmed" : "Other", qty: 1, unit: total }], subtotal: total, total });
     Object.assign(admin.state, {
       products: [product(1, 'Unpaid'), product(2, 'Confirmed'), product(3, 'Cancelled')],
       orders: [order('p', 'pending', 1, 900000), order('x', 'cancelled', 3, 400000),
@@ -82,3 +82,18 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     assert.equal(shown.length, 1); assert.equal(shown[0].no, 'a');
   });
 }
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(file+' QA12/15 snapshot, note and date filters',()=>{
+  const admin=component(file), mobile=file.includes('Mobile');
+  const item={pid:1,title:'Cream',optionLabel:'50ml',unit:100,qty:1};
+  const order={no:'Test',customer:'Buyer',note:'Evening',phone:'1234-5678',date:'2026-12-13',status:'pending',items:[item]};
+  admin.setState({orders:[order],products:[{id:1,title:'New',price:200}],q:'cream',fromDate:'2026-12-13'});
+  const rows=()=>admin.renderVals()[mobile?'shownOrders':'ordersFull'];
+  assert.equal(rows()[0].note,'Evening');
+  assert.match(rows()[0].items[0][mobile?'name':'title'],/Cream · 50ml/);
+  admin.setState({q:'12345678'});assert.equal(rows().length,1);
+  admin.setState({toDate:'2026-12-12'});assert.equal(rows().length,0);
+  admin.renderVals().clearOrders();assert.equal(rows().length,1);
+  admin.setState({orders:[{...order,items:[{pid:1,qty:1}]}]});
+  assert.match(rows()[0].items[0][mobile?'name':'title'],/шалгах/);
+});

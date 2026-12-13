@@ -41,7 +41,23 @@
     return { ...time, weekday: new Date(start).getUTCDay(),
       dayKey(n) { return new Date(start - n * 86400000).toISOString().slice(0, 10); } };
   }
-  const api = Object.freeze({ orderStatus, isPaid, matches, orderTime, orderDateLabel, reportingCalendar });
+  function matchesOrder(o, q, from, to) {
+    if ((from && o.rawDate < from) || (to && o.rawDate > to)) return false;
+    const fields = [o.no, o.customer, o.user, o.phone, o.cust?.phone, ...o.items.map(i => i.title || i.name)];
+    const normalize = text => String(text || '').toLowerCase().replace(/[\s-]/g,'');
+    return fields.some(value => normalize(value).includes(normalize(q)));
+  }
+  function returnQuantities(order) {
+    const counts = [];
+    for (const item of order.items) {
+      const value = root.prompt([item.title, item.optionLabel, 'Хүлээн авсан, дахин борлуулах боломжтой тоо (0–' + item.qty + ')'].filter(Boolean).join(' · '), '0');
+      if (value === null) return;
+      if (!/^\d+$/.test(value) || Number(value) > item.qty) return root.alert('Тоо буруу байна.');
+      counts.push(Number(value));
+    }
+    if (root.confirm('Буцаалтыг нэг удаа батлах уу? ' + counts.join(', '))) return counts;
+  }
+  const api = Object.freeze({ matchesOrder, returnQuantities, orderStatus, isPaid, matches, orderTime, orderDateLabel, reportingCalendar });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NudemaAdminOrderPolicy = api;
 })(typeof window === 'object' ? window : globalThis);

@@ -30,7 +30,7 @@ function harness() {
   const checkoutHtml = readFileSync('Nudema Checkout.dc.html', 'utf8');
   const impl = checkoutHtml.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
   vm.runInContext('class DCLogic { setState(patch) { Object.assign(this.state, patch); } }\n' + impl, ctx);
-  return { window, memory, policy: window.NudemaStorefront, age: millis => { now += millis; },
+  return { ctx, window, memory, policy: window.NudemaStorefront, age: millis => { now += millis; },
     newCheckout: () => vm.runInContext('new Component()', ctx) };
 }
 test('out-of-stock recommendations are excluded when a relevant item is available', () => {
@@ -75,7 +75,7 @@ test('receipt persists only payment summary, expires and stops on invalid amount
 test('mocked order completion and same-tab refresh retain server amount and exact reference', async () => {
   const { window, newCheckout } = harness();
   const checkout = newCheckout();
-  checkout.setState({ customerName: 'test', phone: '123', district: 'Баянгол', khoroo: '1-р хороо', address: 'test' });
+  checkout.setState({ customerName: 'test', phone: '12345678', district: 'Баянгол', khoroo: '1-р хороо', address: 'test' });
   checkout.submitOrder({ items: [{}] }, { subtotal: 25000, shipping: 6000, total: 31000 });
   await Promise.resolve();
   assert.equal(checkout.state.orderTotal, 20000);
@@ -96,4 +96,70 @@ test('bank instructions are visible only under the completed receipt and not bef
   const beforeOrder = checkout.split('<!-- order complete -->')[0];
   assert.doesNotMatch(beforeOrder, /{{ b.number }}|QPay/);
   assert.match(checkout.split('<!-- order complete -->')[1], /{{ b.number }}/);
+});
+
+test('QA01/03/11 direct purchase, quantity and district boundaries, original cart retained', async () => {
+  const {ctx,window,newCheckout}=harness();
+  const catalog=[{id:1,title:'Cream',stock:10,price:35900},{id:3,title:'Ampoule',stock:120,price:65000}];
+  window.NudemaStore=ctx.NudemaStore;
+  const read=ctx.NudemaStore.read;
+  ctx.NudemaStore.read=k=>k==='products'?catalog:read(k);
+  ctx.NudemaStore.delivery=n=>({shipping:5000,total:n+5000});
+  ctx.localStorage=window.sessionStorage;
+  ctx.document={querySelectorAll:()=>[]};ctx.CustomEvent=class {};
+  window.dispatchEvent=window.addEventListener=()=>{};
+  vm.runInContext(readFileSync('nudema-cart.js','utf8'),ctx);
+  const cart=ctx.NudemaCart=window.NudemaCart;
+  cart.add(1,1,0);
+  window.location.search='?add=3&qty=1&option=0&label=&base=65000&unit=65000&shipping=5000';
+  const checkout=newCheckout();
+  checkout.componentDidMount();
+  checkout.setState({customerName:'QA',phone:'12345678',district:'Баянзүрх',khoroo:'43-р хороо',address:'Street'});
+  const quote=checkout.renderVals();
+  assert.equal(quote.total,'70000₮');assert.ok(quote.khoroos.includes('43-р хороо'));
+  assert.equal(quote.payDisabled,false);
+  const create=ctx.NudemaStore.createOrder;
+  let sent;
+  ctx.NudemaStore.createOrder=body=>{sent=body;return create()};
+  quote.pay();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(sent.items.length,1);assert.equal(sent.items[0].id,3);
+  assert.equal(cart.count(),1);assert.equal(cart.read()[0].productId,1);
+  quote.onDistrict({target:{value:'Баянгол'}});assert.equal(checkout.state.khoroo,'');
+  assert.equal(cart.add(3,100,0),false);
+  catalog[1].options=[{label:'Small'},{label:'Large',add:1000}];
+  cart.add(3,2,1);cart.add(3,2,0);
+  catalog[1].options.reverse();catalog[1].stock=3;
+  assert.equal(cart.details(catalog)[1].optionIndex,0);
+  assert.equal(cart.details(catalog)[1].invalid,true);
+  catalog[1].stock=10;catalog[1].options.shift();
+  assert.equal(cart.details(catalog)[1].invalid,true);
+});
+
+test('QA04/08 page reload preserves pending request key and previous guest receipts', async () => {
+  const {ctx,newCheckout,policy}=harness();
+  const keys=[];
+  ctx.NudemaStore.createOrder=async body=>{keys.push(body.requestKey);throw new Error('offline')};
+  for(let i=0;i<2;i++){
+    const c=newCheckout();
+    c.setState({customerName:'QA',phone:'12345678',district:'A',khoroo:'B',address:'C'});
+    c.submitOrder({items:[{}]},100);
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.equal(keys.length,2);assert.equal(keys[0],keys[1]);
+  for(const digit of ['1','2']) policy.saveReceipt({no:'NDM-TEST-'+digit,guestToken:digit.repeat(64),subtotal:100,shipping:0,total:100});
+  assert.equal(policy.receipts().length,2);assert.equal(policy.readReceipt('NDM-TEST-1').guestToken,'1'.repeat(64));
+});
+
+test('QA02 checkout requires acceptance again for each changed shipping fee',()=>{
+  const {ctx,newCheckout}=harness();
+  ctx.NudemaCart.details=()=>[{id:1,title:'Cream',qty:1,unit:70000,basePrice:70000,previous:69000,previousBase:69000}];
+  let shipping=5000;
+  ctx.NudemaStore.delivery=n=>({shipping,total:n+shipping});
+  const c=newCheckout();
+  assert.equal(c.renderVals().payDisabled,true);
+  c.renderVals().acceptQuote();
+  assert.equal(c.renderVals().payDisabled,false);
+  shipping=6000;
+  assert.equal(c.renderVals().payDisabled,true);
+  assert.match(c.renderVals().quoteWarning,/5000₮ → 6000₮/);
 });
