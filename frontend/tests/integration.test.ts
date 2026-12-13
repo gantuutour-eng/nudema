@@ -20,13 +20,15 @@ const product: Product = {
   price: 10000,
   original: 12000,
   stock: 5,
-  img: '',
+  img: '/assets/test.webp',
+  desc: 'Серум',
+  showOnHome: true,
   sold: 2,
 };
 test('React product edits persist through the real admin API and appear in the public read projection', async (t) => {
   const { server } = await createPreviewServer({
     data: {
-      products: [product],
+      products: [{ ...product, pointsRate: 2 }],
       taxonomy,
       settings: { shippingFee: '5000' },
       reviews: [],
@@ -38,6 +40,7 @@ test('React product edits persist through the real admin API and appear in the p
   const origin = 'http://127.0.0.1:' + server.address().port;
   const admin = await fetch(origin + '/api/admin/state').then((r) => r.json());
   assert.equal(admin.identity.role, 'owner');
+  assert.equal('pointsRate' in admin.data.products[0], false);
   const draft = draftFor(admin.data.products[0], taxonomy);
   draft.price = '11000';
   draft.brand = 'Nudema';
@@ -48,7 +51,7 @@ test('React product edits persist through the real admin API and appear in the p
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       value: mergeDraft(draft, admin.data.products, 1),
-      stockBefore: { 1: 5 },
+      productsBefore: admin.data.products,
     }),
   });
   assert.equal(response.status, 200);
@@ -59,12 +62,13 @@ test('React product edits persist through the real admin API and appear in the p
   assert.equal(publicState.data.products[0].brand, 'Nudema');
   assert.equal(publicState.data.products[0].stock, 8);
   assert.equal(publicState.identity, undefined);
+  assert.equal('pointsRate' in publicState.data.products[0], false);
   const invalid = await fetch(origin + '/api/admin/store/products', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       value: [{ ...body.products[0], price: 0 }],
-      stockBefore: { 1: 8 },
+      productsBefore: body.products,
     }),
   });
   assert.equal(invalid.status, 400);

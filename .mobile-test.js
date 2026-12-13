@@ -6,11 +6,11 @@ const vm = require('node:vm');
 test('customer pages use one release of the store before rendering and expose install metadata', () => {
   for (const file of fs.readdirSync('.').filter(f => /^Nudema .*\.html$/.test(f) && !f.includes('Admin'))) {
     const html = fs.readFileSync(file, 'utf8'), head = html.split('</head>')[0];
-    assert.match(head, /src="\/nudema-store\.js\?v=20261213-r4"/, file);
+    assert.match(head, /src="\/nudema-store\.js\?v=20261213-r5"/, file);
     assert.match(head, /rel="manifest" href="\/manifest.webmanifest"/, file);
     assert.match(head, /src="\/pwa-install\.js\?v=20261116-r3"/, file);
     assert.match(head, /href="\/pwa-install\.css\?v=20261116-r3"/, file);
-    for (const match of html.matchAll(/(?:src|href)="[^"?]*\/(nudema-store|storefront-ui|user-ui)\.js(?:\?([^"#]*))?"/g)) assert.equal(match[2], match[1] === 'user-ui' ? 'v=20261117-r9' : 'v=20261213-r4', file);
+    for (const match of html.matchAll(/(?:src|href)="[^"?]*\/(nudema-store|storefront-ui|user-ui)\.js(?:\?([^"#]*))?"/g)) assert.equal(match[2], match[1] === 'user-ui' ? 'v=20261117-r9' : match[1] === 'nudema-store' ? 'v=20261213-r5' : 'v=20261213-r4', file);
   }
 });
 test('manifest includes valid PNG icons, home scope and standalone launch', () => {
@@ -175,4 +175,15 @@ test('homepage link previews expose a public JPEG before any scripts run', () =>
     assert.match(head, /property="og:image:height" content="630"/);
     assert.ok(head.includes('name="twitter:image" content="' + url.href + '"'));
   }
+});
+
+test('shopper and product editor templates do not advertise member rewards', () => {
+  const pages = fs.readdirSync('.').filter(file => file.endsWith('.dc.html'));
+  for (const file of [...pages, 'index.html', 'frontend/src/pages/Admin.tsx']) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /pointCount|hasPoints|pointsRate|Гишүүний оноо|Урамшууллын хувь|купон|гишүүн болоод онцгой хямдрал/i, file);
+  }
+  const account = fs.readFileSync('Nudema Account.dc.html','utf8');
+  assert.equal(account.match(/class="account-stat"/g).length, 2);
+  assert.match(account, /id="orderCount"/);
+  assert.match(account, /id="spentTotal"/);
 });

@@ -28,7 +28,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 <script src="./assets/vendor/react-dom-18.3.1.production.min.js"></script>
 <script defer src="/support.js?v=20261116-r2"></script>
 <script src="/admin-team.js?v=20261117-r3"></script>
-<script src="/nudema-store.js?v=20261213-r4"></script>
+<script src="/nudema-store.js?v=20261213-r5"></script>
 </head>
 <body class="nd-admin nd-admin-booting">
 <div id="nd-admin-startup" role="status" aria-live="polite"><div class="nd-startup-content"><img src="/assets/brand/nudema-logo.svg" alt="Nudema"><span id="nd-admin-startup-message">Түр хүлээнэ үү…</span><br><button id="nd-admin-startup-retry" type="button" hidden>Дахин ачаалах</button></div></div>
@@ -49,7 +49,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   .aScroll::-webkit-scrollbar { height: 8px; }
 </style>
 <script src="/image-slot.js?v=20261116-r2"></script>
-<script src="/nudema-store.js?v=20261213-r4"></script>
+<script src="/nudema-store.js?v=20261213-r5"></script>
 <script src="/admin-order-policy.js?v=1"></script>
 <link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
@@ -556,14 +556,10 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                 <div style="border-top:1px solid #f2f4f9;padding-top:16px;">
                   <div style="font-size:13px;font-weight:800;color:#263238;margin-bottom:3px;">Дэлгэрэнгүй хуудсанд гарах мэдээлэл</div>
                   <p style="font-size:12px;color:#8a90a3;margin:0 0 14px;line-height:1.55;">Доорхыг бөглөвөл л бүтээгдэхүүний хуудсанд харагдана. Хоосон орхивол тэр мөр огт гарахгүй.</p>
-                  <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
+                  <div style="display:grid;grid-template-columns:1fr;gap:14px;">
                     <div>
                       <label style="font-size:12px;font-weight:700;color:#8a90a3;display:block;margin-bottom:6px;">Хүргэлтийн тэмдэглэл</label>
                       <input value="{{ f.shipping }}" onInput="{{ onFShipping }}" placeholder="Үнэгүй хүргэлт · 2–3 хоног" style="width:100%;height:46px;border:1px solid #e0e4ee;border-radius:10px;padding:0 14px;font-family:inherit;font-size:14px;">
-                    </div>
-                    <div>
-                      <label style="font-size:12px;font-weight:700;color:#8a90a3;display:block;margin-bottom:6px;">Урамшууллын хувь (%)</label>
-                      <span>Гишүүний оноо · төлсөн нийт дүнгийн 2%</span>
                     </div>
                   </div>
                 </div>
@@ -885,7 +881,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
               <button onClick="{{ removeMembershipBanner }}" style="border:1px solid #f0d0d0;background:#fff;color:#e0392f;font-family:inherit;font-size:12px;font-weight:700;padding:7px 12px;border-radius:8px;cursor:pointer;">Устгах</button>
             </sc-if>
           </div>
-          <p style="font-size:12.5px;color:#8a90a3;margin:0 0 18px;">Нүүр хуудасны гишүүний урамшууллын зураг, бичвэр, товчийг нэмэх, засах эсвэл устгана. Өөрчлөлт PC болон мобайл хуудсанд зэрэг орно.</p>
+          <p style="font-size:12.5px;color:#8a90a3;margin:0 0 18px;">Нүүр хуудасны бүртгэлийн баннерын зураг, бичвэр, товчийг нэмэх, засах эсвэл устгана. Өөрчлөлт PC болон мобайл хуудсанд зэрэг орно.</p>
 
           <sc-if value="{{ noMembershipBanner }}" hint-placeholder-val="{{ false }}">
             <button onClick="{{ addMembershipBanner }}" style="border:1px dashed #cee6ed;background:#f7f8fc;color:#00b6d4;font-family:inherit;font-size:13px;font-weight:700;padding:13px 18px;border-radius:10px;cursor:pointer;width:100%;">+ Гишүүнчлэлийн баннер нэмэх</button>
@@ -1725,7 +1721,7 @@ class Component extends DCLogic {
       title: '', category: (this.taxonomy().categories || [])[0] || '', badge: 'Байхгүй',
       price: '', original: '', stock: '', desc: '', showOnHome: false, draft: true,
       // Дэлгэрэнгүй хуудсанд зөвхөн бөглөсөн үед л гарна
-      shipping: '', pointsRate: '', options: [],
+      shipping: '', options: [],
       images: [],       // гол зургийн галерей
       detailBlocks: [], // дэлгэрэнгүй хуудасны блокууд
     };
@@ -1754,7 +1750,6 @@ class Component extends DCLogic {
       desc: p.desc || '',
       showOnHome: !!p.showOnHome, draft: !!p.draft, baseProduct: p,
       shipping: p.shipping || '',
-      pointsRate: p.pointsRate ? String(p.pointsRate) : '',
       options: (p.options || []).map(o => ({ label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
       images: Component.galleryOf(p),
       detailBlocks: Component.blocksOf(p),
@@ -1891,7 +1886,6 @@ class Component extends DCLogic {
     if (!integer(form.price) || !this.num(form.price)) return 'Зарах үнэ: 0-ээс их бүхэл тоог төгрөгөөр оруулна уу.';
     if (!blank(form.original) && !integer(form.original)) return 'Үндсэн үнэ: төгрөгийн дүнг бүхэл тоогоор оруулна уу.';
     if ((!editing || form.stockEdited) && !integer(form.stock)) return 'Нөөц: 0 буюу түүнээс их бүхэл тоо оруулна уу.';
-    if (!blank(form.pointsRate) && (!integer(form.pointsRate) || this.num(form.pointsRate) > 100)) return 'Онооны хувь: 0–100 хүртэл бүхэл тоо оруулна уу.';
     for (const [i, option] of (form.options || []).entries()) {
       if (blank(option.add)) continue;
       if (blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
@@ -2009,7 +2003,6 @@ class Component extends DCLogic {
       showOnHome: !f.draft && !!f.showOnHome, draft: !!f.draft,
       // Хоосон орхивол дэлгэрэнгүй хуудсанд тэр мөр огт гарахгүй
       shipping: String(f.shipping || '').trim(),
-      pointsRate: num(f.pointsRate) || 0,
       options: (f.options || [])
         .filter(o => String(o.label || '').trim())
         .map(o => ({ label: String(o.label).trim(), add: num(o.add) || 0 })),

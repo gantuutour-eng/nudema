@@ -1,3 +1,4 @@
+import { storeCopy } from './_store-copy.js';
 import { validateProducts, publishable } from './_catalog.js';
 
 export function inventoryError(message, status = 409) {
@@ -6,7 +7,7 @@ export function inventoryError(message, status = 409) {
 
 export async function readCatalog(db) {
   const row = await db.prepare("SELECT value FROM app_state WHERE name='products'").first();
-  return { raw: row ? row.value : null, products: row ? JSON.parse(row.value) : [] };
+  return { raw: row ? row.value : null, products: row ? storeCopy('products', JSON.parse(row.value)) : [] };
 }
 
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -17,6 +18,9 @@ const conflict = () => inventoryError('Бараа өөрчлөгдсөн. Өөр
 export async function saveProducts(db, incoming, base, taxonomy) {
   const snapshot = await readCatalog(db);
   if (snapshot.raw !== null && !Array.isArray(base)) throw conflict();
+  // Compare legacy admin submissions against the same projection used for reads.
+  incoming = storeCopy('products', incoming);
+  base = storeCopy('products', base);
   const byId = rows => new Map(rows.map(p => [String(p.id),p]));
   const original = byId(base || []), live = byId(snapshot.products), submitted = byId(incoming);
   const products = incoming.flatMap(p => {

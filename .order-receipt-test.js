@@ -61,7 +61,7 @@ test('guest capability only returns live non-PII receipt, and expires; order num
   assert.equal((await f.view({token:data.receiptToken})).status,404);
   f.db.sqlite.close();
 });
-test('members must own a receipt, paid status drives spend and points, and guest receipt endpoint excludes member orders', async () => {
+test('members must own a receipt, paid status drives spend without points, and guest receipt endpoint excludes member orders', async () => {
   const f=await fixture(), key='3'.repeat(64);
   const response=await f.order(payload(key),f.cookies.owner);
   assert.equal(response.status,201);
@@ -73,11 +73,11 @@ test('members must own a receipt, paid status drives spend and points, and guest
   assert.equal((await f.order(payload(key),f.cookies.other)).status,409);
   const pending=await (await f.my(path,f.cookies.owner)).json();
   assert.equal(pending.selectedOrder.status,'pending');
-  assert.equal(pending.stats.spent,0); assert.equal(pending.stats.points,0);
+  assert.equal(pending.stats.spent,0); assert.ok(!Object.hasOwn(pending.stats, 'points'));
   await f.updateOrder(f.db,data.order.no,'paid');
   const paid=await (await f.my(path,f.cookies.owner)).json();
   assert.equal(paid.selectedOrder.status,'paid');
-  assert.equal(paid.stats.spent,74000); assert.equal(paid.stats.points,1480);
+  assert.equal(paid.stats.spent,74000); assert.ok(!Object.hasOwn(paid.stats, 'points'));
   assert.equal(paid.selectedOrder.customer,undefined);
   await f.updateOrder(f.db,data.order.no,'cancel');
   const cancelled=await (await f.my(path,f.cookies.owner)).json();
