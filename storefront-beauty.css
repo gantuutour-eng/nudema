@@ -199,7 +199,7 @@ body.nd-storefront .nd-search:focus-within,body.nd-storefront .search-box:focus-
 .nd-storefront .layout .checkout.disabled { background: var(--nd-disabled); }
 
 /* Quiet global chrome. The product page reserves its bottom edge for buying. */
-.nd-storefront .nudema-common-footer { background: #f8f8fa !important; border-top: 1px solid #efeff2; }
+.nd-storefront .nudema-common-footer { border-top: 1px solid #efeff2; }
 .nd-storefront .nudema-footer-inner { max-width: 1240px; padding: 36px 30px; }
 .nd-storefront .nudema-mobile-nav { width: 100%; border-color: #f0f0f3; box-shadow: none; background: #fff; }
 .nd-storefront .nudema-mobile-nav a { color: #b0b1b8; font-weight: 500; }
@@ -343,7 +343,14 @@ body.nd-storefront .nudema-nav-badge { background:var(--nd-lime);color:#161a0c!i
 .nd-storefront .nudema-mobile-nav a {color:#696c66;font-size:11px}
 .nd-storefront .nudema-mobile-nav a.active {color:#171913;background:linear-gradient(#a3dc21,#a3dc21) top center/32px 3px no-repeat}
 .nd-storefront .nudema-mobile-nav a.active svg {stroke-width:2.3}
-.nd-storefront .nd-support-area,.nd-storefront .nudema-common-footer {background:#f6f7f4!important}
+/* The template footer can paint before user-ui.js builds the shared footer. */
+.nd-storefront .nd-support-area,
+body.nd-storefront[data-shop-page] footer {background:#f6f7f4!important}
+.nd-storefront footer:not([data-nudema-common]),
+.nd-storefront footer:not([data-nudema-common]) * {color:#63665e!important}
+@media (scripting: enabled) {
+  .nd-storefront .auth-main:has(#accountLoading:not(.hidden)) + footer {display:none}
+}
 .nd-storefront .nudema-footer-info {color:#63665e}
 .nd-storefront .nd-membership {background:#eef9d6;border-radius:6px}
 .nd-storefront .nd-membership a {background:#1d2118;color:white}
