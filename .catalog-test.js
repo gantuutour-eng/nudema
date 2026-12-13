@@ -212,7 +212,30 @@ test('QA16 search toggles between one available and all 29 matching products',()
   context.URL=URL;
   context.location=new URL('https://example.invalid/search?q=spskin');
   context.history={replaceState(){}};
-  for (const file of ['storefront-policy.js','catalog-search.js']) vm.runInContext(fs.readFileSync(file,'utf8'),context);
+  test('storefront search combines price sorting, discount and availability with URL state',()=>{
+  const {context,store}=environment();
+  const product=store.read('products')[0];
+  store.write('products',[{id:1,stock:1,price:500,original:1000},{id:2,stock:0,price:200,original:800},{id:3,stock:1,price:300,original:300}].map(p=>({...product,...p})));
+  const nodes={};
+  context.document={getElementById:id=>nodes[id]||={style:{},value:'',addEventListener(name,fn){this[name]=fn}}};
+  context.URL=URL;
+  context.location=new URL('https://example.invalid/search?sort=sale');
+  context.history={replaceState(_,title,url){context.location=new URL(url,context.location)}};
+  for(const file of ['storefront-policy.js','catalog-search.js']) vm.runInContext(fs.readFileSync(file,'utf8'),context);
+  const ids=()=>Array.from(nodes.results.innerHTML.matchAll(/product-id="(\d+)"/g),m=>Number(m[1]));
+  assert.deepEqual(ids(),[2,1]);
+  nodes.availableOnly.checked=true;nodes.availableOnly.change();
+  assert.deepEqual(ids(),[1]);
+  nodes.orderBy.value='low';nodes.orderBy.change();
+  assert.deepEqual(ids(),[3,1]);
+  assert.equal(context.location.searchParams.get('sort'),'low');
+  assert.equal(context.location.searchParams.get('available'),'1');
+  nodes.availableOnly.checked=false;nodes.availableOnly.change();
+  nodes.orderBy.value='high';nodes.orderBy.change();
+  assert.deepEqual(ids(),[1,3,2]);
+});
+
+for (const file of ['storefront-policy.js','catalog-search.js']) vm.runInContext(fs.readFileSync(file,'utf8'),context);
   const count=()=>nodes.results.innerHTML.match(/product-id=/g).length;
   assert.equal(count(),29);
   nodes.availableOnly.checked=true;nodes.availableOnly.change();assert.equal(count(),1);

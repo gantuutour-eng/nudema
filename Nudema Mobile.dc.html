@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nudema in Mongolia | Монголын гоо сайхан, эрүүл мэнд, гэр ахуйн онлайн дэлгүүр</title>
 <meta name="description" content="Nudema in Mongolia — Монгол дахь гоо сайхан, эрүүл мэнд, гэр ахуйн бүтээгдэхүүний онлайн дэлгүүр. Чанартай косметик бүтээгдэхүүнийг онлайнаар захиалаарай.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -20,7 +20,7 @@
 <script src="./assets/vendor/react-dom-18.3.1.production.min.js"></script>
 <script defer src="/support.js?v=20261116-r2"></script>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#00a1ff">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nudema">
@@ -30,10 +30,10 @@
 <script defer src="/pwa-install.js?v=20261116-r3"></script>
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
-<link rel="stylesheet" href="/storefront-queenit.css?v=20261201-r1">
+<link rel="stylesheet" href="/storefront-beauty.css?v=20261213-r2">
 <script src="/storefront-policy.js?v=20261213-r1"></script>
 </head>
-<body class="nd-storefront">
+<body data-shop-page="mobile" class="nd-storefront">
 <noscript>
   <div style="max-width:700px;margin:30px auto;padding:24px;border:1px solid #dce4f7;border-radius:16px;font-family:sans-serif;line-height:1.6;color:#16255f;">
     <h1 style="margin:0 0 10px;font-size:24px;color:#00b6d4;">Nudema in Mongolia</h1>
@@ -86,23 +86,23 @@
 <script src="/user-ui.js?v=20261117-r9"></script>
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
-<link rel="stylesheet" href="/storefront-queenit.css?v=20261201-r1">
-<script src="/storefront-ui.js?v=20261117-r8"></script>
+<link rel="stylesheet" href="/storefront-beauty.css?v=20261213-r2">
+<script src="/storefront-ui.js?v=20261213-r2"></script>
 </helmet>
 <div class="nd-home">
   <nudema-shop-header></nudema-shop-header>
   <nudema-department-tabs></nudema-department-tabs>
   <section class="nd-hero-layout" aria-label="Онцлох санал">
-    <div class="nd-hero"><div class="nd-hero-window"><div style="{{ heroTrackStyle }}"><sc-for list="{{ heroSlides }}" as="s" hint-placeholder-count="1"><div class="nd-hero-slide">
+    <div class="nd-hero"><div class="nd-hero-window" onTouchStart="{{ touchStart }}" onTouchEnd="{{ touchEnd }}"><div style="{{ heroTrackStyle }}"><sc-for list="{{ heroSlides }}" as="s" hint-placeholder-count="1"><div class="nd-hero-slide">
       <sc-if value="{{ s.hasImg }}" hint-placeholder-val="{{ false }}"><img class="nd-hero-image" src="{{ s.img }}" alt=""></sc-if>
       <sc-if value="{{ s.noImg }}" hint-placeholder-val="{{ true }}"><div class="nd-hero-art"></div></sc-if>
-      <div class="nd-hero-shade"></div><div class="nd-hero-copy"><span class="nd-eyebrow">Nudema in Mongolia</span><h1>{{ s.line1 }}<sc-if value="{{ s.hasLine2 }}" hint-placeholder-val="{{ false }}"><br>{{ s.line2 }}</sc-if></h1><p>{{ s.sub }}</p></div>
+      <div class="nd-hero-shade"></div><div class="nd-hero-copy"><span class="nd-eyebrow">NUDEMA EDIT</span><h1>{{ s.line1 }}<sc-if value="{{ s.hasLine2 }}" hint-placeholder-val="{{ false }}"><br>{{ s.line2 }}</sc-if></h1><p>{{ s.sub }}</p><a class="nd-discover" tabindex="{{ s.tabIndex }}" href="/search?available=1">Бараа үзэх <span>→</span></a></div>
     </div></sc-for></div><div class="nd-hero-controls"><button aria-label="Өмнөх санал" onClick="{{ heroPrev }}">‹</button><span>{{ heroCounter }}</span><button aria-label="Дараах санал" onClick="{{ heroNext }}">›</button></div></div></div>
   </section>
   <section class="nd-home-shortcuts" aria-label="Шуурхай сонголт"><nudema-department-shortcuts></nudema-department-shortcuts></section>
   <section class="nd-content" id="curation"><div class="nd-section-heading"><h2>Танд санал болгох</h2><a href="/search">Бүгдийг үзэх ›</a></div><nudema-curation></nudema-curation></section>
   <nudema-recent-products></nudema-recent-products>
-  <section class="nd-content" id="best-products"><div class="nd-section-heading"><h2>Хамгийн эрэлттэй бүтээгдэхүүн</h2><a href="/search">Бүгдийг үзэх ›</a></div><p class="nd-section-sub">Энэ долоо хоногт хамгийн их зарагдсан Nudema бүтээгдэхүүнүүд</p><div class="nd-collection-tabs"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div><div class="nd-products"><sc-for list="{{ bestFiltered }}" as="p" hint-placeholder-count="4"><nudema-product-card product-id="{{ p.id }}"></nudema-product-card></sc-for></div><sc-if value="{{ bestEmpty }}" hint-placeholder-val="{{ false }}"><p class="nd-empty">Энэ ангилалд бүтээгдэхүүн хараахан нэмэгдээгүй байна.</p></sc-if></section>
+  <section class="nd-content" id="best-products"><div class="nd-section-heading"><h2>Эрэлттэй бараа</h2><a href="/search">Бүгдийг үзэх ›</a></div><div class="nd-collection-tabs"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div><div class="nd-products"><sc-for list="{{ bestFiltered }}" as="p" hint-placeholder-count="4"><nudema-product-card product-id="{{ p.id }}"></nudema-product-card></sc-for></div><sc-if value="{{ bestEmpty }}" hint-placeholder-val="{{ false }}"><p class="nd-empty">Энэ ангилалд бүтээгдэхүүн хараахан нэмэгдээгүй байна.</p></sc-if></section>
   <nudema-market-promotions></nudema-market-promotions>
   <sc-if value="{{ hasMembershipBanner }}" hint-placeholder-val="{{ true }}"><section class="nd-content"><div class="nd-membership"><div class="nd-membership-inner"><sc-if value="{{ membershipBanner.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ membershipBanner.img }}" alt=""></sc-if><div class="nd-membership-copy"><small>{{ membershipBanner.label }}</small><h2>{{ membershipBanner.title }}</h2><p>{{ membershipBanner.description }}</p></div><a href="{{ membershipBanner.href }}">{{ membershipBanner.buttonText }}</a></div></div></section></sc-if>
   <sc-if value="{{ hasStorefrontReviews }}" hint-placeholder-val="{{ true }}"><section class="nd-content"><div class="nd-section-heading"><h2>Хэрэглэгчдийн сэтгэгдэл</h2></div><div class="nd-reviews"><sc-for list="{{ storefrontReviews }}" as="r" hint-placeholder-count="3"><article class="nd-review"><strong>{{ r.product }}</strong><div class="nd-review-stars">{{ r.stars }}</div><p>{{ r.text }}</p><span>{{ r.name }}</span><sc-if value="{{ r.hasReply }}" hint-placeholder-val="{{ false }}"><p>{{ r.reply }}</p></sc-if></article></sc-for></div></section></sc-if>
@@ -120,14 +120,11 @@ class Component extends DCLogic {
   componentDidMount() {
     this.reload();
     this._unsub = NudemaStore.subscribe(() => this.reload());
-    this._iv = setInterval(() => {
-      const n = (this.state.heroCount || 3);
-      this.setState(s => ({ hero: (s.hero + 1) % n }));
-    }, 4000);
+
   }
 
   componentWillUnmount() {
-    clearInterval(this._iv);
+
     if (this._unsub) this._unsub();
   }
 
@@ -182,6 +179,7 @@ class Component extends DCLogic {
       const img = (c.img || '').trim();
       return {
         id: c.id || (i + 1),
+        tabIndex: i === this.state.hero % cmsSlides.length ? 0 : -1,
         line1: (c.line1 || '').trim() || d.line1,
         sub: (c.sub || '').trim() || d.sub,
         img,
@@ -265,6 +263,14 @@ class Component extends DCLogic {
     const embedUrl = this.toEmbed(cms.brandVideo || '');
 
     return {
+      touchStart: e => { this.touch = e.touches[0]; },
+      touchEnd: e => {
+        if (!this.touch) return;
+        const dx = e.changedTouches[0].clientX - this.touch.clientX;
+        const dy = e.changedTouches[0].clientY - this.touch.clientY;
+        this.touch = null;
+        if (Math.abs(dx) > Math.max(44,Math.abs(dy))) this.setState({hero:(hi + (dx < 0 ? 1 : -1) + heroSlides.length) % heroSlides.length});
+      },
       heroSlides, heroTrackStyle, heroDots, heroCount: heroSlides.length,
       officialProducts, tabs, bestFiltered, bestEmpty: bestFiltered.length === 0,
       reviewLoop, events, menuLinks, marqueeLoop,
