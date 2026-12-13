@@ -47,6 +47,18 @@ test('retains genuine counts, hides default 5.0 when no rating, rejects mismatch
     { product: p.title, productId: 3, rating: 4 }, { product: p.title, rating: 0 }, { product: p.title, rating: 4, hidden: true }];
   assert.equal(policy.reviewsFor(p, reviews).length, 1);
 });
+test('shared words and duplicate titles cannot leak reviews across SKUs', () => {
+  const { policy } = harness();
+  const first = { id: 11, title: 'Витамин С серум 50 мл', rating: '4.8', count: 40 };
+  const second = { id: 12, title: 'Витамин С серум 100 мл', rating: '4.7', count: 20 };
+  const legacy = { product: '  ВИТАМИН С   серум 100 МЛ ', rating: 5 };
+  const anchored = { product: first.title, productId: second.id, rating: 4 };
+  assert.equal(policy.reviewsFor(first, [legacy, anchored], [first, second]).length, 0);
+  assert.equal(policy.reviewsFor(second, [legacy, anchored], [first, second]).length, 2);
+  const duplicate = { ...second, id: 13 };
+  assert.equal(policy.reviewsFor(second, [legacy, anchored], [first, second, duplicate]).length, 1);
+  assert.equal(policy.reviewsFor(duplicate, [legacy, anchored], [first, second, duplicate]).length, 0);
+});
 test('receipt persists only payment summary, expires and stops on invalid amounts', () => {
   const { policy, age, memory } = harness();
   const original = { no: 'NDM-TEST-84A6', subtotal: 15000, shipping: 5000, total: 20000, phone: '01234', address: 'DO NOT CACHE' };

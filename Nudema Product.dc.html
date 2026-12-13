@@ -582,8 +582,8 @@ class Component extends DCLogic {
 
     const hasDiscount = !!product.original && product.original > product.price;
 
-    /* ---- Сэтгэгдэл: гарчгийн үгээр тааруулна ---- */
-    const matched = window.NudemaStorefront.reviewsFor(product, allReviews);
+    /* ---- Сэтгэгдэл: барааны код эсвэл давхцаагүй бүтэн нэр ---- */
+    const matched = window.NudemaStorefront.reviewsFor(product, allReviews, products);
     const reviewSummary = window.NudemaStorefront.reviewSummary(product);
     const reviews = matched.map(r => ({
       user: r.name, rating: Number(r.rating).toFixed(1), text: r.text,

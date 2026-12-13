@@ -22,16 +22,17 @@
     return valid ? { count, rating } : { count: 0, rating: 0 };
   }
 
-  function reviewsFor(product, reviews) {
-    const norm = (value) => String(value ?? '').trim().toLocaleLowerCase();
+  function reviewsFor(product, reviews, catalog = [product]) {
+    const norm = (value) => String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
     const title = norm(product.title);
-    const tokens = title.split(/\s+/).filter(t => t.length > 3);
+    // Free-text legacy reviews are safe to show only when the whole title identifies one SKU.
+    const uniqueTitle = Boolean(title) && !catalog.some(p => String(p.id) !== String(product.id) && norm(p.title) === title);
     return reviews.filter(r => {
       const rating = Number(r.rating);
       if (r.hidden || !Number.isFinite(rating) || rating < 1 || rating > 5) return false;
-      if (r.productId != null && String(r.productId).trim()) return String(r.productId) === String(product.id);
-      return Boolean(title) && (norm(r.product) === title || (reviewSummary(product).count > 0 &&
-        tokens.some(t => norm(r.product).includes(t))));
+      const reviewProductId = String(r.productId ?? '').trim();
+      if (reviewProductId) return reviewProductId === String(product.id);
+      return uniqueTitle && norm(r.product) === title;
     });
   }
 
