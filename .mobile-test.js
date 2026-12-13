@@ -132,3 +132,32 @@ test('long product details render three blocks at a time and preserve quantity i
   values.inc(); assert.equal(product.renderVals().qty, 2);
   values.moreDetails(); values = product.renderVals(); assert.equal(values.detailBlocks.length, 6); assert.equal(values.qty, 2);
 });
+
+test('installed home opens the product cover only on fresh standalone navigation', () => {
+  for (const page of ['Mobile', 'Mongolia']) {
+    const html = fs.readFileSync('Nudema ' + page + '.dc.html', 'utf8');
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('/pwa-launch.js'))[1];
+    function requests(search, standalone, type) {
+      const urls = [];
+      vm.runInNewContext(script, {
+        URLSearchParams, location: {search}, navigator: {}, matchMedia: () => ({matches: standalone}),
+        performance: {getEntriesByType: () => [{type}]},
+        document: {createElement: () => ({}), head: {append: node => urls.push(node.src)}}
+      });
+      return urls;
+    }
+    assert.deepEqual(requests('?source=pwa', true, 'navigate'), ['/pwa-launch.js']);
+    assert.deepEqual(requests('?source=pwa', false, 'navigate'), []);
+    assert.deepEqual(requests('', true, 'navigate'), []);
+    for (const type of ['reload', 'back_forward']) assert.deepEqual(requests('?source=pwa', true, type), []);
+  }
+});
+
+test('mobile installation previews use both local launch photos', () => {
+  const { screenshots } = JSON.parse(fs.readFileSync('manifest.webmanifest'));
+  assert.deepEqual(screenshots.map(s => s.src), ['/assets/pwa/rose.jpg', '/assets/pwa/aqua.jpg']);
+  for (const shot of screenshots) {
+    assert.equal(shot.form_factor, 'narrow');
+    assert.equal(fs.readFileSync('.' + shot.src).readUInt16BE(0), 0xffd8);
+  }
+});

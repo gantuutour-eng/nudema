@@ -36,6 +36,15 @@
 <script src="/storefront-policy.js?v=20261213-r1"></script>
 </head>
 <body data-shop-page="mongolia" class="nd-storefront">
+<script>
+if (new URLSearchParams(location.search).get('source') === 'pwa' &&
+    (matchMedia('(display-mode: standalone)').matches || navigator.standalone) &&
+    performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+  const launch = document.createElement('script');
+  launch.src = '/pwa-launch.js';
+  document.head.append(launch);
+}
+</script>
 <noscript>
   <div style="max-width:700px;margin:30px auto;padding:24px;border:1px solid #dce4f7;border-radius:16px;font-family:sans-serif;line-height:1.6;color:#16255f;">
     <h1 style="margin:0 0 10px;font-size:26px;color:#00b6d4;">Nudema in Mongolia</h1>
