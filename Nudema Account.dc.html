@@ -60,6 +60,24 @@
     const total = document.createElement('span'); total.className = 'order-total'; total.textContent = NudemaAuth.money(order.total || 0);
     const status = document.createElement('span'); status.className = 'status-pill'; status.textContent = NudemaAuth.statusLabel(order.status);
     row.append(no, date, total, status); list.appendChild(row);
+    if (order.items) {
+      const details = document.createElement('details');
+      const title = document.createElement('summary'); title.textContent = 'Захиалгын дэлгэрэнгүй';
+      details.appendChild(title);
+      for (const item of order.items) {
+        const line = document.createElement('p');
+        line.textContent = [item.title || 'Барааг шалгах шаардлагатай', item.optionLabel,
+          item.qty + ' × ' + (item.unit == null ? '—' : NudemaAuth.money(item.unit))].filter(Boolean).join(' · ');
+        details.appendChild(line);
+      }
+      list.appendChild(details);
+    }
+    if (list === node('orderList') && order.status === 'pending') {
+      const link = document.createElement('a'); link.className = 'auth-link';
+      link.href = '/checkout?order=' + encodeURIComponent(order.no);
+      link.textContent = 'Шилжүүлэх данс, гүйлгээний утга · ' + order.no;
+      list.appendChild(link);
+    }
   }
   function emptyMessage(list, message) {
     const div = document.createElement('div'); div.className = 'order-empty'; div.textContent = message;
@@ -68,11 +86,17 @@
   function showGuestOrder(order, message) {
     hideAll(); guest.classList.remove('hidden');
     const list = node('guestOrderList'); list.innerHTML = '';
-    if (!order) return emptyMessage(list, message || 'Энэ табд захиалгын мэдээлэл олдсонгүй. Захиалгын дугаараа хэрэглэгчийн төвд мэдэгдэнэ үү.');
+    for (const r of policy?.receipts?.() || []) {
+      if (!r.guestToken) continue;
+      const link = document.createElement('a'); link.className = 'auth-link';
+      link.href = '/account?guest=' + encodeURIComponent(r.no) + '#receipt';
+      link.textContent = r.no + ' · '; list.appendChild(link);
+    }
+    if (!order) return emptyMessage(list, (message || '') + ' ' + 'Энэ табд захиалгын мэдээлэл олдсонгүй. Захиалгын дугаараа хэрэглэгчийн төвд мэдэгдэнэ үү.');
     appendOrderRow(list, order);
     if (order.status === 'pending') {
       const transfer = document.createElement('a'); transfer.className = 'auth-link';
-      transfer.href = '/checkout#receipt'; transfer.textContent = 'Шилжүүлэх данс, гүйлгээний утгыг харах';
+      transfer.href = '/checkout?guest=' + encodeURIComponent(order.no) + '#receipt'; transfer.textContent = 'Шилжүүлэх данс, гүйлгээний утгыг харах';
       list.appendChild(transfer);
     }
   }
@@ -94,16 +118,27 @@
     list.innerHTML = '';
     if (!orders.length) return emptyMessage(list, 'Одоогоор захиалга байхгүй байна.');
     orders.forEach(order => appendOrderRow(list, order));
-    if (data.selectedOrder?.status === 'pending') {
-      const transfer = document.createElement('a'); transfer.className = 'auth-link';
-      transfer.href = '/checkout?order=' + encodeURIComponent(data.selectedOrder.no);
-      transfer.textContent = 'Шилжүүлэх данс, гүйлгээний утгыг харах';
-      list.appendChild(transfer);
+    if (data.nextOffset != null) {
+      const more = document.createElement('button');
+      more.textContent = 'Цааш үзэх';
+      const seq = activeLoad;
+      more.onclick = async () => {
+        more.disabled = true;
+        try {
+          const next = await NudemaAuth.api('/api/auth/account?offset=' + data.nextOffset);
+          if (activeLoad !== seq || next.user.id !== u.id) return load();
+          const seen = new Set(orders.map(o => o.no));
+          showProfile({...next, selectedOrder:data.selectedOrder, orders:[...orders,...next.orders.filter(o => !seen.has(o.no))]});
+        } catch { more.disabled = false; more.textContent = 'Дахин оролдох'; }
+      };
+      list.appendChild(more);
     }
   }
   function load() {
     const seq = ++activeLoad;
-    const receipt = policy?.readReceipt();
+    const guests = policy?.receipts?.().filter(r => r.guestToken);
+    const guestNo = new URLSearchParams(location.search).get('guest');
+    const receipt = guests ? guests.find(r => !guestNo || r.no === guestNo) : policy?.readReceipt();
     const guestRequested = location.hash === '#receipt';
     node('latestTransfer').hidden = !receipt?.guestToken || guestRequested;
     if (guestRequested) {

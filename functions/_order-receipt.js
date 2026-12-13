@@ -5,12 +5,20 @@ export const validReceiptToken = (value) => typeof value === 'string' && /^[0-9a
 export const receiptHash = (token) => sha256('nudema-order-v1:' + token);
 export const expiryDate = () => new Date(Date.now() + 7 * 86400000).toISOString();
 
-// Allowlist receipt fields so names, contact info, addresses and notes never reach the receipt.
-export function orderSummary(row) {
+export function orderDate(order) {
+  const stamp = order.createdAt;
+  if (!/T.+(?:Z|[+-]\d\d:\d\d)$/i.test(stamp) || !Number.isFinite(Date.parse(stamp))) return order.date;
+  return new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Ulaanbaatar'}).format(new Date(stamp));
+}
+
+// Guest receipts omit customer and item data. Only authenticated owners see line items.
+export function orderSummary(row, member = false) {
   const order = JSON.parse(row.payload);
   return {
     no: order.no,
-    date: order.date,
+    date: orderDate(order),
+    ...(member ? {items: (order.items || []).map(({title, optionLabel, qty, unit}) =>
+      ({title, optionLabel, qty, unit}))} : {}),
     status: row.status || order.status,
     subtotal: order.subtotal,
     shipping: order.shipping,

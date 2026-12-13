@@ -53,6 +53,9 @@
   <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
     <section class="co-grid" style="max-width:1080px;margin:0 auto;padding:40px 40px 80px;display:grid;grid-template-columns:1fr 360px;gap:32px;align-items:start;">
       <div>
+        <sc-if value="{{ invalidCart }}"><p role="alert">{{ cartWarning }} <a href="{{ fixCart }}">Засах</a></p></sc-if>
+        <sc-if value="{{ needsReview }}"><p role="alert">{{ quoteWarning }}</p>
+          <button onClick="{{ acceptQuote }}">Шинэ дүнг зөвшөөрөх</button></sc-if>
         <!-- delivery -->
         <div style="border:1px solid var(--nd-line);border-radius:16px;padding:26px 28px;margin-bottom:22px;">
           <sc-if value="{{ true }}" hint-placeholder-val="{{ true }}">
@@ -287,6 +290,9 @@ class Component extends DCLogic {
   // Класс талбар биш constructor — хуучин хөтчүүд класс талбарыг ойлгодоггүй.
   constructor(props) {
     super(props);
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.has('add') && typeof NudemaCart !== 'undefined') this.direct = NudemaCart.fromParams(params);
+    this.initialShipping = params.has('shipping') ? Number(params.get('shipping')) : null;
     this.state = {
       done: false, copied: '',
       city: 'Улаанбаатар', district: '', khoroo: '', customerName: '', phone: '',
@@ -307,7 +313,7 @@ class Component extends DCLogic {
             : this.missingReceipt())
           .catch(() => this.missingReceipt());
       } else if (window.location.hash === '#receipt') {
-        const receipt = window.NudemaStorefront.readReceipt();
+        const receipt = window.NudemaStorefront.readReceipt(params.get('guest'));
         if (receipt && receipt.member) {
           fetch('/api/auth/account?order=' + encodeURIComponent(receipt.no), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
             .then(response => response.ok ? response.json() : null)
@@ -321,13 +327,7 @@ class Component extends DCLogic {
         } else if (receipt && NudemaStore.localPreview) this.restoreReceipt(receipt, 'pending');
         else this.missingReceipt();
       }
-      const add = params.get('add');
-      if (add && typeof NudemaCart !== 'undefined') {
-        NudemaCart.add(add, params.get('qty') || 1, params.get('option') || 0);
-        params.delete('add'); params.delete('qty'); params.delete('option');
-        const query = params.toString();
-        window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
-      }
+      if (!memberNo && window.location.hash !== '#receipt') this.recoverAttempt();
     } catch (e) {}
     this.reload();
     this._unsub = NudemaStore.subscribe(() => this.reload());
@@ -342,6 +342,30 @@ class Component extends DCLogic {
           });
         }).catch(() => {});
     }
+  }
+  async recoverAttempt() {
+    let storage;
+    try { storage = window.sessionStorage; } catch { return; }
+    const key = storage.getItem('nudema.pending');
+    if (!key) return;
+    this.setState({ recovering:true });
+    try {
+      const response = await fetch('/api/orders/receipt', {method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({token:key, recover:true})});
+      if (response.status === 404) return; // Reuse the same key even if the original POST is still running.
+      if (!response.ok) throw new Error();
+      const {order, member} = await response.json();
+      const receipt = window.NudemaStorefront.saveReceipt({...order, member, guestToken:member ? '' : key});
+      if (!receipt) throw new Error();
+      const original = storage.getItem('nudema.pendingCart');
+      if (original && original === JSON.stringify(NudemaCart.read())) NudemaCart.clear();
+      storage.removeItem('nudema.pending');
+      storage.removeItem('nudema.pendingCart');
+      window.history.replaceState(null, '', '/checkout#receipt');
+      this.restoreReceipt(receipt, order.status);
+    } catch {
+      this.setState({orderError:'Өмнөх захиалгаа шалгана уу. Холболтыг дахин шалгана уу.'});
+    } finally { this.setState({recovering:false}); }
   }
   restoreReceipt(receipt, status) {
     this.setState({
@@ -367,21 +391,31 @@ class Component extends DCLogic {
   fmt(n) { return NudemaStore.money(n) + '₮'; }
 
   submitOrder(payload, expectedQuote) {
-    if (this.orderInFlight || this.state.done) return;
+    if (this.orderInFlight || this.state.done || this.state.recovering) return;
     if (!payload.items || !payload.items.length) return this.setState({ orderError: 'Сагс хоосон байна.' });
     const phone = String(this.state.phone || '').trim();
     const name = String(this.state.customerName || '').trim();
     const address = String(this.state.address || '').trim();
-    if (!phone) return this.setState({ orderError: 'Утасны дугаараа оруулна уу.' });
+    if (!/^(?:\+?976[ -]?)?\d{4}[ -]?\d{4}$/.test(phone)) return this.setState({ orderError: 'Утасны дугаараа 8 оронтой оруулна уу.' });
     if (!name) return this.setState({ orderError: 'Овог нэрээ оруулна уу.' });
     if (!this.state.district) return this.setState({ orderError: 'Сум / Дүүргээ сонгоно уу.' });
     if (!this.state.khoroo) return this.setState({ orderError: 'Баг / Хороогоо сонгоно уу.' });
     if (!address) return this.setState({ orderError: 'Хүргэлтийн хаягаа оруулна уу.' });
 
     // Reserve a request key synchronously; React state alone does not prevent a double click.
-    const fingerprint = JSON.stringify(payload);
-    if (!this.requestAttempt || this.requestAttempt.fingerprint !== fingerprint) {
-      this.requestAttempt = { fingerprint, key: window.NudemaStorefront.orderRequestKey() };
+    let storage;
+    const original = this.direct ? '' : JSON.stringify(NudemaCart.read?.());
+    try {
+      storage = window.sessionStorage;
+      const pending = storage.getItem('nudema.pending');
+      const key = pending || window.NudemaStorefront.orderRequestKey();
+      if (key && !pending) {
+        storage.setItem('nudema.pendingCart', original || '');
+        storage.setItem('nudema.pending', key);
+      }
+      this.requestAttempt = {key};
+    } catch {
+      return this.setState({orderError:'Захиалга хадгалах боломжгүй. Хөтчийн тохиргоогоо шалгана уу.'});
     }
     if (!this.requestAttempt.key && !NudemaStore.localPreview) {
       return this.setState({ orderError: 'Аюулгүй захиалга үүсгэх боломжгүй байна. Хуудсаа дахин ачаална уу.' });
@@ -407,11 +441,13 @@ class Component extends DCLogic {
         no: order.no, subtotal: completedSubtotal, shipping: completedShipping, total: completedTotal,
         member: order.member === true, guestToken: order.receiptToken || '',
       });
+      storage.removeItem('nudema.pending');
+      storage.removeItem('nudema.pendingCart');
       this.requestAttempt = null;
       try {
         if (savedReceipt) window.history.replaceState(null, '', '/checkout#receipt');
       } catch (cause) {}
-      if (typeof NudemaCart !== 'undefined') NudemaCart.clear();
+      if (!this.direct && original === JSON.stringify(NudemaCart.read?.())) NudemaCart.clear();
       this.setState({
         submitting: false,
         done: true,
@@ -426,6 +462,11 @@ class Component extends DCLogic {
       });
       if (typeof window !== 'undefined') window.scrollTo(0, 0);
     }).catch((cause) => {
+      if ((cause.status === 400 || cause.status === 409) && this.requestAttempt) {
+        if (cause.message?.includes('дахин ашиглах')) this.recoverAttempt();
+        else storage.removeItem('nudema.pending');
+        NudemaStore.sync?.();
+      }
       this.setState({
         submitting: false,
         orderError: cause && cause.message ? cause.message : 'Захиалга үүсгэж чадсангүй. Дахин оролдоно уу.',
@@ -458,7 +499,7 @@ class Component extends DCLogic {
     const catalog = this.state.products || NudemaStore.read('products');
 
     // Бодит сагсны бараа. Хуучин preview runner-д helper байхгүй бол demo fallback ашиглана.
-    const cartRows = typeof NudemaCart !== 'undefined' ? NudemaCart.details(catalog) : null;
+    const cartRows = typeof NudemaCart !== 'undefined' ? NudemaCart.details(catalog, this.direct ? [this.direct] : undefined) : null;
     const sourceItems = cartRows === null ? catalog.slice(0, 2).map((p, i) => ({
       id: p.id, title: p.title, option: 'Стандарт', unit: p.price,
       original: p.original || p.price, qty: i === 1 ? 2 : 1, img: p.img || '',
@@ -466,6 +507,7 @@ class Component extends DCLogic {
     const rawItems = sourceItems.map((p) => ({
       id: p.id, title: p.title, option: p.option || 'Стандарт', unit: p.unit == null ? p.price : p.unit,
       original: p.original || p.unit || p.price, qty: p.qty || 1,
+      optionLabel:p.optionLabel || '', basePrice:p.basePrice,
       optionIndex: Math.max(0, Number(p.optionIndex) || 0),
       img: p.img || '', hasImg: !!p.img, noImg: !p.img,
     }));
@@ -486,10 +528,21 @@ class Component extends DCLogic {
     const districts = regions[city] || [];
     const isUB = city === 'Улаанбаатар';
     const khooLabel = isUB ? '-р хороо' : '-р баг';
-    const khoroos = Array.from({ length: isUB ? 25 : 12 }, (_, i) => (i + 1) + khooLabel);
+    const khoroos = Array.from({ length: isUB ? (this.state.district === 'Баянзүрх' ? 43 : 25) : 12 }, (_, i) => (i + 1) + khooLabel);
 
+    khoroos.push('Бусад (хаягт бичнэ үү)');
     // Админы нэг ижил хүргэлтийн бодлогыг сагс болон сервертэй адил тооцно.
     const delivery = NudemaStore.delivery(total, settings);
+    const invalid = sourceItems.filter(p => p.invalid);
+    const changes = sourceItems.filter(p => p.previous != null && (p.previous !== p.unit || p.previousBase !== p.basePrice))
+      .map(p => p.title + ': ' + p.previous + '₮ → ' + p.unit + '₮');
+    const signature = JSON.stringify([rawItems.map(p => [p.id,p.qty,p.optionLabel,p.basePrice,p.unit]), delivery.shipping]);
+    if (this.initialShipping == null && rawItems.length && !invalid.length) this.initialShipping = delivery.shipping;
+    if (this.initialShipping != null && this.initialShipping !== delivery.shipping)
+      changes.push('Хүргэлт: ' + this.initialShipping + '₮ → ' + delivery.shipping + '₮');
+    const needsReview = (this.state.accepted ? this.state.accepted !== signature :
+      changes.length || this.lastQuote && this.lastQuote !== signature);
+    if (!this.lastQuote && rawItems.length && !invalid.length) this.lastQuote = signature;
     const shipping = delivery.shipping;
     const grand = delivery.total;
     const completedGrand = this.state.done && Number.isFinite(Number(this.state.orderTotal))
@@ -566,14 +619,20 @@ class Component extends DCLogic {
       helpMailto: 'mailto:' + (settings.email || 'help@nudema.mn'),
 
       submitting: !!this.state.submitting,
-      payDisabled: !!this.state.submitting || !rawItems.length || !bankAvailable,
+      invalidCart: !!invalid.length, fixCart: this.direct ? '/product?id=' + this.direct.productId : '/cart',
+      cartWarning: invalid.map(p => p.title + ': сонголт эсвэл үлдэгдэл хүрэлцэхгүй (' + p.stock + ')').join(', '),
+      needsReview: !!needsReview,
+      quoteWarning: changes.join(', ') + ' Шинэ дүн: ' + this.fmt(grand) + ' · Хүргэлт: ' + this.fmt(shipping),
+      acceptQuote: () => this.setState({accepted:signature}),
+      payDisabled: !!invalid.length || !!needsReview || !!this.state.recovering || !!this.state.submitting || !rawItems.length || !bankAvailable,
       hasOrderError: !!this.state.orderError,
       orderError: this.state.orderError || '',
       payBtnStyle: `width:100%;height:54px;background:${this.state.submitting || !rawItems.length || !bankAvailable ? 'var(--nd-disabled)' : 'var(--nd-primary)'};color:#fff;border:none;border-radius:12px;font-family:inherit;font-size:16px;font-weight:800;cursor:${this.state.submitting ? 'wait' : (!rawItems.length || !bankAvailable ? 'not-allowed' : 'pointer')};margin-bottom:12px;`,
       payLabel: !bankAvailable ? 'Төлбөрийн данс тохируулаагүй байна' : (!rawItems.length ? 'Сагс хоосон байна' : (this.state.submitting ? 'Захиалга үүсгэж байна…' : 'Захиалга үүсгэх')),
-      pay: () => bankAvailable && this.submitOrder({
+      pay: () => !invalid.length && !needsReview && bankAvailable && this.submitOrder({
+        shipping,
         method: 'Данс шилжүүлэг',
-        items: rawItems.map((item) => ({ id: item.id, qty: item.qty, optionIndex: item.optionIndex })),
+        items: rawItems.map((item) => ({ id: item.id, qty: item.qty, optionIndex: item.optionIndex, optionLabel:item.optionLabel, basePrice:item.basePrice, unit:item.unit })),
         customer: {
           name: this.state.customerName || '', phone: this.state.phone || '', email: '',
           address: [city, this.state.district, this.state.khoroo, this.state.address].filter(Boolean).join(', '),

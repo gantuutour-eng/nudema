@@ -72,10 +72,10 @@
       const button = this.querySelector('button');
       button.addEventListener('click', () => {
         if (!available || !window.NudemaCart) return;
-        const row = NudemaCart.read().find(item => item.productId === Number(product.id) && item.optionIndex === 0);
-        const message = row && row.qty >= Number(product.stock) ? 'Нөөцийн хязгаарт хүрлээ' : 'Сагсанд нэмлээ';
-        if (!row || row.qty < Number(product.stock)) NudemaCart.add(product.id, 1, 0);
-        announce(message);
+        if (product.options?.some(o => o?.label)) { window.location.href = href; return; }
+        const row = NudemaCart.read().find(item => item.productId === Number(product.id));
+        const added = (!row || row.qty < Number(product.stock)) && NudemaCart.add(product.id, 1, 0);
+        announce(added ? 'Сагсанд нэмлээ' : 'Нөөцийн хязгаарт хүрлээ');
       });
     }
   }

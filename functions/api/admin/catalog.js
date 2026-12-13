@@ -12,7 +12,7 @@ export async function onRequestPut(context) {
   try {
     const db = dbFrom(context);
     await ensureSchema(db);
-    const products = await saveProducts(db, body.products, body.stockBefore, body.taxonomy);
+    const products = await saveProducts(db, body.products, body.productsBefore, body.taxonomy);
     return json({ ok: true, products });
   } catch (cause) {
     if (cause.status) return error(cause.message, cause.status);

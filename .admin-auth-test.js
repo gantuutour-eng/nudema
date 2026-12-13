@@ -219,5 +219,6 @@ test('restricted admin sync and sign-out never clear public storefront content o
   assert.equal(window.NudemaStore.KEYS.products, 'nudema_admin_cache_products');
   authorized = false; await window.NudemaStore.sync();
   assert.equal(storage.get('nudema_products'), '[{"id":99}]'); assert.equal(storage.get('nudema_content'), '{"marquee":"Public banner"}');
-  assert.equal(storage.get('nudema_admin_cache_orders'), '[]');
+  assert.equal(storage.has('nudema_admin_cache_orders'), false);
+  assert.equal(window.NudemaStore.read('orders').length, 0);
 });

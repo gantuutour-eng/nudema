@@ -114,7 +114,7 @@ admin.updForm({ title: '', price: '' });
 await admin.saveProduct();
 a = admin.renderVals();
 check('хоосон нэрээр хадгалахыг блоклов', a.hasFormError === true, a.formError);
-admin.updForm({ title: 'Тест цэвэрлэгч 300мл', price: '35,000', original: '50,000', stock: '12', category: 'Цэвэрлэгч', badge: 'Шинэ', showOnHome: true });
+admin.updForm({ draft:false, images:['/test.webp'], desc:'Test', title: 'Тест цэвэрлэгч 300мл', price: '35,000', original: '50,000', stock: '12', category: 'Цэвэрлэгч', badge: 'Шинэ', showOnHome: true });
 await admin.saveProduct();
 a = admin.renderVals();
 check('бүтээгдэхүүн нэмэгдсэн (9)', a.productList.length === 9, a.productList.length);
@@ -381,7 +381,7 @@ check('хэмнэлт', pv.benefit === '34,100₮', pv.benefit);
 check('ангилал breadcrumb-д', pv.category === 'Серум / Тос', pv.category);
 check('badge гарсан', pv.badge === 'Шинэ', pv.badge);
 check('нөөц бага гэж будагдсан', pv.stockStyle.includes('#e0730a'), pv.stockLabel);
-check('оноо 2%', pv.points === '1,178', pv.points);
+check('оноо 2%', pv.points === '1,318', pv.points);
 
 let pv2 = openProduct('?id=1').renderVals();
 check('өөр id → өөр бараа', pv2.title === 'Гүн чийгшлийн арьс арчилгааны багц', pv2.title);
@@ -444,7 +444,7 @@ check('нэмэлт үнэ шошгонд орсон', full.options[1].label.inc
 // Seed бараа 5 — талбарууд хоосон
 const bare = openProduct('?id=5').renderVals();
 check('хүргэлт нуугдсан', bare.hasShipping === false);
-check('урамшуулал нуугдсан', bare.hasPoints === false);
+check('гишүүний оноо харагдана', bare.hasPoints === true);
 check('багцын хэмжээ нуугдсан', bare.hasOptions === false, bare.options.length + ' сонголт');
 check('설명 미입력 시 임의 기본 문구가 표시되지 않음', bare.hasDescription === false && bare.description === '');
 check('сонголтгүй үед тоо ширхгийн шошго', bare.optionLabel === 'Тоо ширхэг', bare.optionLabel);
@@ -452,7 +452,7 @@ check('сонголтгүй үед үнэ нэмэгдээгүй', bare.lineTota
 
 // Сонголт солиход үнэ өөрчлөгдөх
 const optC = openProduct('?id=1');
-optC.setState({ option: 2 }); // Бэлэг багц +35,000₮
+optC.setState({ option: 'Бэлэг багц' }); // Бэлэг багц +35,000₮
 const opted = optC.renderVals();
 check('сонголтын нэмэлт үнэ тооцоологдсон', opted.lineTotal === '128,500₮', opted.lineTotal);
 check('сонголтын нийтэд хүргэлт нэмэгдсэн', opted.payableTotal === '135,500₮', opted.payableTotal);
@@ -460,7 +460,7 @@ check('сонгосон шошго тусав', opted.optionLabel === 'Бэлэ�
 
 console.log('\n[19] Админаас бүртгэсэн бараа дэлгэрэнгүйд тусах');
 admin.setState({ section: 'products', pView: 'new', form: admin.blankForm(), productSaved: false });
-admin.updForm({ title: 'Тест иж бүрдэл', price: '50,000', stock: '10', category: 'Арьс арчилгааны багц' });
+admin.updForm({ draft:false, images:['/test.webp'], desc:'Test', title: 'Тест иж бүрдэл', price: '50,000', stock: '10', category: 'Арьс арчилгааны багц' });
 admin.addFormOption();
 admin.updFormOption(0, { label: 'Жижиг', add: '' });
 admin.addFormOption();
@@ -477,8 +477,8 @@ const newId = admin.content && NudemaStore_read('products')[0].id;
 const nv = openProduct('?id=' + newId).renderVals();
 check('шинэ бараа дэлгэрэнгүйд нээгдэв', nv.title === 'Тест иж бүрдэл', nv.title);
 check('оруулсан хүргэлт гарсан', nv.shippingLine === 'Маргааш хүргэнэ', nv.shippingLine);
-check('оруулсан урамшуулал 5%', nv.hasPoints && nv.pointsRate === '5%', nv.points + ' / ' + nv.pointsRate);
-check('урамшуулал 5%-аар тооцоологдсон', nv.points === '2,500', nv.points);
+check('гишүүний оноо 2%', nv.hasPoints && nv.pointsRate === '2%', nv.points + ' / ' + nv.pointsRate);
+check('хүргэлттэй дүнгийн 2%', nv.points === '1,140', nv.points);
 check('залруулсны дараа хоёр сонголт хадгалагдсан', nv.options.length === 2, nv.options.length + ' сонголт');
 check('нэмэлт үнэгүй сонголтод (+) байхгүй', nv.options[0].label === 'Жижиг', nv.options[0].label);
 check('нэмэлт үнэтэй сонголтод (+) орсон', nv.options[1].label === 'Том (+15,000₮)', nv.options[1].label);
@@ -487,10 +487,7 @@ check('нэмэлт үнэтэй сонголтод (+) орсон', nv.options[
 admin.setState({ pView: 'new', form: admin.blankForm(), productSaved: false });
 admin.updForm({ title: 'Талбаргүй бараа', price: '20,000', stock: '5' });
 await admin.saveProduct();
-const bareNew = openProduct('?id=' + NudemaStore_read('products')[0].id).renderVals();
-check('бөглөөгүй бараанд хүргэлт гарахгүй', bareNew.hasShipping === false);
-check('бөглөөгүй бараанд урамшуулал гарахгүй', bareNew.hasPoints === false);
-check('бөглөөгүй бараанд сонголт гарахгүй', bareNew.hasOptions === false);
+check('Ноорог хадгалагдсан', NudemaStore_read('products')[0].draft === true);
 
 console.log('\n[20] Бүтээгдэхүүн засах');
 mem.delete('nudema_products');
@@ -510,7 +507,7 @@ check('badge буцаж таарсан', ev.f.badge === 'Гишүүн', ev.f.bad
 check('хүргэлт дүүрсэн', ev.f.shipping === 'Үнэгүй хүргэлт · 2–3 хоног', ev.f.shipping);
 
 // Засаад хадгалах
-admin.updForm({ title: 'Засварласан багц', price: '100,000', pointsRate: '7' });
+admin.updForm({ images:['/test.webp'], desc:'Test', title: 'Засварласан багц', price: '100,000', pointsRate: '7' });
 admin.updFormOption(1, { add: '30,000' });
 await admin.saveProduct();
 
@@ -524,7 +521,7 @@ check('бараа тоо нэмэгдээгүй', NudemaStore_read('products').l
 
 const pdv = openProduct('?id=1').renderVals();
 check('дэлгэрэнгүйд тусав', pdv.title === 'Засварласан багц' && pdv.price === '100,000₮', pdv.title + ' / ' + pdv.price);
-check('шинэ урамшуулал 7%', pdv.pointsRate === '7%' && pdv.points === '7,000', pdv.points);
+check('гишүүний оноо 2%', pdv.pointsRate === '2%' && pdv.points === '2,140', pdv.points);
 check('шинэ сонголтын үнэ', pdv.options[1].label === 'Их хэмжээ (+30,000₮)', pdv.options[1].label);
 
 // Засварын дараа "шинэ" горим цэвэр эхлэх ёстой
@@ -629,6 +626,7 @@ const noDetail = openProduct('?id=1').renderVals();
 check('блокгүй үед хоосон төлөв', noDetail.noDetailBlocks === true && noDetail.detailBlocks.length === 0);
 
 admin.openEditProduct(1);
+admin.updForm({images:['/test.webp']});
 admin.addBlock('image');
 admin.updBlock(0, { img: 'data:image/jpeg;base64,AAA' });
 admin.addBlock('image');
@@ -780,7 +778,7 @@ admin.reload();
 admin.setState({ section: 'products', pView: 'list', editId: null, q: '' });
 
 admin.openEditProduct(1);
-admin.updForm({ images: ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB', 'data:image/jpeg;base64,CCC'] });
+admin.updForm({ desc:'Test', images: ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB', 'data:image/jpeg;base64,CCC'] });
 await admin.saveProduct();
 let gSaved = NudemaStore_read('products').find((p) => p.id === 1);
 check('галерей хадгалагдсан', gSaved.images.length === 3, gSaved.images.length);
@@ -915,11 +913,11 @@ check('цонх хаагдсан', admin.renderVals().orderOpen === false);
 const pidToEdit = firstItem.pid;
 admin.setState({ section: 'products' });
 admin.openEditProduct(pidToEdit);
-admin.updForm({ price: String(srcProduct.price + 10000) });
+admin.updForm({ images:['/test.webp'], desc:'Test', price: String(srcProduct.price + 10000) });
 await admin.saveProduct();
 admin.setState({ section: 'orders', expanded: target.no });
-check('шинэ үнээр дахин тооцоолсон',
-  admin.renderVals().od.amount === '₮ ' + (expectTotal + 10000 * firstItem.qty).toLocaleString('en-US'),
+check('анхны үнэ хэвээр',
+  admin.renderVals().od.amount === '₮ ' + (expectTotal).toLocaleString('en-US'),
   admin.renderVals().od.amount);
 
 admin.setState({ section: 'products' });
@@ -927,7 +925,7 @@ admin.openEditProduct(pidToEdit);
 admin.deleteProduct(pidToEdit);
 admin.setState({ section: 'orders', expanded: target.no });
 check('устгагдсан бараа эвдрээгүй',
-  admin.renderVals().odItems.some((it) => it.title === 'Устгагдсан бараа'),
+  admin.renderVals().odItems.some((it) => it.title === firstItem.title),
   admin.renderVals().odItems.map((it) => it.title).join(' / ').slice(0, 46));
 admin.setState({ expanded: '' });
 

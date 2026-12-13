@@ -112,6 +112,7 @@ function productComponent() {
   const window = { location: { hostname: 'localhost', protocol: 'http:', search: '?id=1', hash: '' }, addEventListener() {}, removeEventListener() {}, localStorage: { getItem: key => mem.get(key) ?? null, setItem: (key, value) => mem.set(key, value) } };
   const context = vm.createContext({ window, localStorage: window.localStorage, URLSearchParams, setInterval() {}, setTimeout() {}, clearTimeout() {}, console });
   vm.runInContext(fs.readFileSync('nudema-store.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('storefront-policy.js', 'utf8'), context);
   context.NudemaStore = window.NudemaStore;
   vm.runInContext('class DCLogic {setState(p){Object.assign(this.state,typeof p === "function" ? p(this.state):p)}}', context);
   const js = fs.readFileSync('Nudema Product.dc.html', 'utf8').match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];

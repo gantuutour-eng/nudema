@@ -17,6 +17,11 @@ export function reconcileTaxonomy(value, products = []) {
   return { ...tax, departments, categories, categoryDepartments: links, badges: Array.isArray(tax.badges) ? [...tax.badges] : [] };
 }
 
+export function publishable(p) {
+  return !!(String(p.images?.[0] || p.img || '').trim() && (String(p.desc || '').trim() ||
+    p.detailBlocks?.some(b => b?.type && (b.img || String(b.text || '').trim()))));
+}
+
 export function validateProducts(products) {
   if (!Array.isArray(products)) return 'products must be an array.';
   const ids = new Set(), skus = new Set();
@@ -25,6 +30,15 @@ export function validateProducts(products) {
     if (ids.has(String(p.id))) return 'Duplicate product ID.';
     ids.add(String(p.id));
     if (!Number.isSafeInteger(p.price) || p.price <= 0 || !Number.isSafeInteger(p.stock) || p.stock < 0) return 'Price and stock must be valid whole numbers.';
+    if (!Number.isSafeInteger(p.id) || p.id < 1) return 'Invalid product ID.';
+    if (p.options != null && !Array.isArray(p.options)) return 'Invalid options.';
+    const labels = new Set();
+    for (const option of p.options || []) {
+      const label = String(option?.label || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+      if (!label || labels.has(label)) return 'Сонголтын нэр давхардсан эсвэл хоосон байна.';
+      labels.add(label);
+      if (!Number.isSafeInteger(option.add ?? 0) || option.add < 0) return 'Нэмэлт үнэ буруу байна.';
+    }
     const sku = String(p.sku || '').trim().toLocaleLowerCase();
     if (sku && skus.has(sku)) return 'Duplicate SKU.';
     if (sku) skus.add(sku);

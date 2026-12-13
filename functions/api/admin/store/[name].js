@@ -26,7 +26,7 @@ export async function onRequestPut(context) {
     const db = dbFrom(context);
     await ensureSchema(db);
     if (name === 'products') {
-      const products = await saveProducts(db, body.value, body.stockBefore);
+      const products = await saveProducts(db, body.value, body.productsBefore);
       return json({ ok: true, name, products });
     } else {
       await writeState(db, name, body.value);

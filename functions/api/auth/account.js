@@ -8,12 +8,15 @@ export async function onRequestGet(context) {
     await ensureSchema(db);
     const user = await sessionUser(db, context.request);
     if (!user) return error('Нэвтрэх шаардлагатай.', 401);
-    const orderNo = new URL(context.request.url).searchParams.get('order');
+    const params = new URL(context.request.url).searchParams;
+    const offset = Number(params.get('offset'));
+    if (!Number.isSafeInteger(offset) || offset < 0) return error('Invalid offset');
+    const orderNo = params.get('order');
     const query = `FROM orders o JOIN user_orders uo ON uo.order_no=o.order_no WHERE uo.user_id=?`;
-    const result = await db.prepare(`SELECT o.status,o.payload ${query} ORDER BY o.created_at DESC,o.order_no DESC LIMIT 10`)
-      .bind(user.id).all();
-    const orders = (result.results || []).flatMap(row => {
-      try { return [orderSummary(row)]; } catch (cause) { return []; }
+    const result = await db.prepare(`SELECT o.status,o.payload ${query} ORDER BY o.created_at DESC,o.order_no DESC LIMIT 11 OFFSET ?`)
+      .bind(user.id, offset).all();
+    const orders = (result.results || []).slice(0,10).flatMap(row => {
+      try { return [orderSummary(row, true)]; } catch (cause) { return []; }
     });
     const totals = await db.prepare(`SELECT COUNT(*) AS count,COALESCE(SUM(CASE
       WHEN o.status IN ('paid','shipping','done') AND json_valid(o.payload)
@@ -23,14 +26,14 @@ export async function onRequestGet(context) {
     if (validOrderNumber(orderNo)) {
       const row = await db.prepare(`SELECT o.status,o.payload ${query} AND o.order_no=?`)
         .bind(user.id, orderNo).first();
-      if (row) selectedOrder = orderSummary(row);
+      if (row) selectedOrder = orderSummary(row, true);
     }
     const spent = Number(totals.spent) || 0;
     return json({
       ok: true,
       user: publicUser(user),
       stats: { orders: Number(totals.count) || 0, spent, points: Math.floor(spent * 0.02) },
-      orders, selectedOrder,
+      orders, selectedOrder, nextOffset: result.results.length > 10 ? offset + 10 : null,
     });
   } catch (cause) {
     return error('Бүртгэлийн мэдээллийг ачаалж чадсангүй.', 500);

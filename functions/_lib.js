@@ -201,9 +201,8 @@ export async function replaceOrders(db, orders) {
   await db.batch(statements);
 }
 
-export function makeOrderNo() {
-  const now = new Date();
-  const date = now.toISOString().slice(0, 10).replaceAll('-', '');
+export function makeOrderNo(localDate) {
+  const date = localDate.replaceAll('-', '');
   const suffix = crypto.getRandomValues(new Uint32Array(1))[0].toString().slice(-6).padStart(6, '0');
   return `NDM-${date}-${suffix}`;
 }

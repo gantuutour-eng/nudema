@@ -46,23 +46,30 @@
     return { no: receipt.no, subtotal: amounts[0], shipping: amounts[1], total: amounts[2], savedAt: receipt.savedAt, member: receipt.member === true, guestToken };
   }
 
+  function receipts() {
+    try {
+      const raw = JSON.parse(window.sessionStorage.getItem(RECEIPT_KEY));
+      const list = (Array.isArray(raw) ? raw : [raw]).map(r => safeReceipt(r, Date.now())).filter(Boolean);
+      if (!list.length) window.sessionStorage.removeItem(RECEIPT_KEY);
+      else window.sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(list));
+      return list;
+    } catch { return []; }
+  }
+
   function saveReceipt(receipt) {
     const now = Date.now();
     const safe = safeReceipt(receipt && { ...receipt, savedAt: now }, now);
     if (safe) {
-      try { window.sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(safe)); } catch (cause) { return null; }
+      try {
+        const list = [safe, ...receipts().filter(r => r.no !== safe.no)];
+        window.sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(list));
+      } catch { return null; }
     }
     return safe;
   }
 
-  function readReceipt() {
-    try {
-      const safe = safeReceipt(JSON.parse(window.sessionStorage.getItem(RECEIPT_KEY)), Date.now());
-      if (!safe) window.sessionStorage.removeItem(RECEIPT_KEY);
-      return safe;
-    } catch (cause) {
-      return null;
-    }
+  function readReceipt(no) {
+    return receipts().find(r => !no || r.no === no) || null;
   }
 
   function clearReceipt() {
@@ -81,5 +88,5 @@
     }
   }
 
-  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt, clearReceipt, orderRequestKey };
+  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt, receipts, clearReceipt, orderRequestKey };
 })(window);

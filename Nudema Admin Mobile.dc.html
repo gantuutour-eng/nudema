@@ -233,7 +233,12 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 
   <!-- ======= ORDERS SCREEN ======= -->
   <sc-if value="{{ isOrders }}" hint-placeholder-val="">
-  <p style="font-size:11px;line-height:1.6;color:#687782;padding:0 16px;">Шинэ захиалга үүсэхэд үлдэгдэл хасагдаж, цуцлахад нэг удаа буцаагдана. Өмнөх захиалгын үлдэгдлийг гараар шалгана уу.</p>
+  <p style="font-size:11px;line-height:1.6;color:#687782;padding:0 16px;">Илгээхээс өмнө цуцалбал үлдэгдэл автоматаар сэргэнэ. Илгээсний дараа буцаалтыг батална уу. Өмнөх захиалгын үлдэгдлийг гараар шалгана уу.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;">
+      <input type="date" aria-label="Эхлэх өдөр" value="{{ fromDate }}" onChange="{{ changeFrom }}">
+      <input type="date" aria-label="Дуусах өдөр" value="{{ toDate }}" onChange="{{ changeTo }}">
+      <button onClick="{{ clearOrders }}">Шүүлтүүр арилгах</button> {{ shownCount }} захиалга
+    </div>
   <div style="flex:1;min-height:0;display:flex;flex-direction:column;">
     <div class="chips" style="display:flex;gap:8px;overflow-x:auto;padding:14px 16px 12px;flex-shrink:0;">
       <sc-for list="{{ filters }}" as="f" hint-placeholder-count="6">
@@ -437,7 +442,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <sc-if value="{{ canAddGallery }}" hint-placeholder-val="{{ true }}">
           <div style="position:relative;margin-top:12px;border:1.5px dashed #cdd4e4;border-radius:12px;padding:20px;text-align:center;">
             <span style="font-size:13px;font-weight:600;color:#00b6d4;pointer-events:none;">+ Гол зураг нэмэх</span>
-            <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ onProductImage }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+            <input id="product-photo" type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ onProductImage }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
           </div>
         </sc-if>
       </div>
@@ -445,7 +450,9 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
       <!-- main fields -->
       <div style="background:#fff;border-radius:16px;padding:16px;margin-top:13px;box-shadow:0 3px 14px rgba(30,42,74,.05);">
         <div style="font-size:12.5px;font-weight:600;color:#3a4160;margin-bottom:6px;">Бүтээгдэхүүний нэр *</div>
-        <input value="{{ f.title }}" onInput="{{ onFTitle }}" placeholder="Жишээ: Ариун боолт, хадгалах сав, чийгшүүлэгч" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+        <button type="button" onClick="{{ toggleDraft }}">{{ draftLabel }}</button>
+          <small>Нийтлэхэд гол зураг, тайлбар шаардлагатай. Үнэ, хуучин үнэ, нэмэлт үнэ: 69000 / 69,000 / 69 000.</small>
+          <input value="{{ f.title }}" onInput="{{ onFTitle }}" placeholder="Жишээ: Ариун боолт, хадгалах сав, чийгшүүлэгч" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
 
 <div class="catalog-panel">
   <h3>Барааны бүртгэл</h3>
@@ -486,7 +493,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 
         <div style="margin-top:14px;">
           <div style="font-size:12.5px;font-weight:600;color:#3a4160;margin-bottom:6px;">Тайлбар</div>
-          <textarea value="{{ f.desc }}" onInput="{{ onFDesc }}" placeholder="Бүтээгдэхүүний онцлог, хэрэглэх заавар..." style="width:100%;min-height:80px;resize:vertical;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;"></textarea>
+          <textarea id="product-description" value="{{ f.desc }}" onInput="{{ onFDesc }}" placeholder="Бүтээгдэхүүний онцлог, хэрэглэх заавар..." style="width:100%;min-height:80px;resize:vertical;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;"></textarea>
         </div>
 <div class="catalog-panel"><h3>Нэмэлт мэдээлэл / үзүүлэлт</h3>  <div class="catalog-grid"><sc-for list="{{ catalogFields }}" as="cf" hint-placeholder-count="0"><label>{{ cf.label }}<input aria-label="{{ cf.label }}" type="{{ cf.type }}" value="{{ cf.value }}" onInput="{{ cf.onInput }}"></label></sc-for></div>
   <label>Бүтээгдэхүүний үзүүлэлтүүд</label>
@@ -512,7 +519,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
           </div>
           <div>
             <div style="font-size:12px;font-weight:600;color:#3a4160;margin-bottom:6px;">Урамшууллын хувь (%)</div>
-            <input value="{{ f.pointsRate }}" inputmode="numeric" onInput="{{ onFPointsRate }}" placeholder="2" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+            <span>Гишүүний оноо · төлсөн нийт дүнгийн 2%</span>
           </div>
         </div>
       </div>
@@ -583,7 +590,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 <sc-if value="{{ bl.hasResponsiveSlot }}" hint-placeholder-val="{{ false }}">
   <div class="catalog-image-variant">
     <label>Гар утасны зураг (сонголтоор)
-      <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onMobileImg }}">
+      <input id="product-photo" type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onMobileImg }}">
     </label>
     <p class="catalog-editor-caption">Зураг 12 MB-аас ихгүй, эх өргөн 720 px-аас багагүй байна.</p>
     <sc-if value="{{ bl.hasMobileImg }}" hint-placeholder-val="{{ false }}">
@@ -605,7 +612,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
               <div style="position:relative;margin-top:9px;border:1.5px dashed #cdd4e4;border-radius:10px;background:#fff;overflow:hidden;min-height:70px;">
                 <sc-if value="{{ bl.hasImg2 }}" hint-placeholder-val=""><img src="{{ bl.img2 }}" style="display:block;width:100%;"></sc-if>
                 <sc-if value="{{ bl.noImg2 }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center;height:70px;font-size:12.5px;font-weight:600;color:#00b6d4;pointer-events:none;">+ 2 дахь зураг</span></sc-if>
-                <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onImg2 }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+                <input id="product-photo" type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onImg2 }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
               </div>
             </sc-if>
           </div>
@@ -857,6 +864,9 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12.5px;gap:12px;"><span style="color:#8a92a8;">И-мэйл</span><span style="font-weight:600;color:#263238;overflow-wrap:anywhere;">{{ detail.cust.email }}</span></div>
         <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12.5px;gap:12px;"><span style="color:#8a92a8;">Утас</span><span style="font-weight:600;color:#263238;">{{ detail.cust.phone }}</span></div>
         <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12.5px;gap:16px;"><span style="color:#8a92a8;flex-shrink:0;">Хаяг</span><span style="font-weight:600;color:#263238;text-align:right;">{{ detail.cust.addr }}</span></div>
+        <div>Хүргэлтийн тэмдэглэл · {{ detail.note }}</div>
+        <sc-if value="{{ detail.review }}"><strong>Барааны холбоос, нөөцийг гараар шалгана уу.</strong></sc-if>
+        <sc-if value="{{ detail.canReturn }}"><button onClick="{{ detail.confirmReturn }}">Буцаалтыг батлах</button></sc-if>
         <sc-if value="{{ detail.hasLocation }}" hint-placeholder-val="{{ false }}"><a href="{{ detail.locationHref }}" target="_blank" rel="noopener" style="display:block;margin-top:12px;font-size:12px;color:#00b6d4;font-weight:700;">⌖ Газрын зурагт харах ↗</a></sc-if>
       </div>
 
@@ -1179,11 +1189,11 @@ class Component extends DCLogic {
   }
 
   /* ---- Захиалгын төлөв ---- */
-  setStatus(no, value) {
+  setStatus(no, value, returns) {
     if (NudemaStore.remoteStatus.enabled) {
       if (this.state.orderSaving) return;
       this.setState({ orderSaving: true, statusOpen: false });
-      return NudemaStore.updateOrderStatus(no, value).then(() => { this.reload(); this.setState({ orderSaving: false }); });
+      return NudemaStore.updateOrderStatus(no, value, returns).then(() => { this.reload(); this.setState({ orderSaving: false }); });
     }
     const orders = this.orders().map(o => o.no === no ? { ...o, status: value } : o);
     const statuses = { ...this.statuses(), [no]: value };
@@ -1437,7 +1447,7 @@ class Component extends DCLogic {
     return {
       ...NudemaStore.catalog.formFields({ category: this.taxonomy().categories[0] || '' }, this.taxonomy()),
       title: '', category: (this.taxonomy().categories || [])[0] || '', badge: 'Байхгүй',
-      price: '', original: '', stock: '', desc: '', ingredients: '', showOnHome: true,
+      price: '', original: '', stock: '', desc: '', ingredients: '', showOnHome: false, draft: true,
       shipping: '', pointsRate: '', options: [], images: [], detailBlocks: [],
     };
   }
@@ -1460,7 +1470,7 @@ class Component extends DCLogic {
       stock: String(p.stock == null ? '' : p.stock),
       desc: p.desc || '',
       ingredients: p.ingredients || '',
-      showOnHome: !!p.showOnHome,
+      showOnHome: !!p.showOnHome, draft: !!p.draft, baseProduct: p,
       shipping: p.shipping || '',
       pointsRate: p.pointsRate ? String(p.pointsRate) : '',
       options: (p.options || []).map(o => ({ label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
@@ -1619,7 +1629,14 @@ class Component extends DCLogic {
     if (this.productFormBusy() || this.state.productSaved || this.state.imageUploadError) return;
     const f = this.form();
     const catalogError = NudemaStore.catalog.validateProduct(f, this.products(), this.state.editId, this.taxonomy());
-    if (catalogError) return this.setState({ formError: catalogError });
+    if (catalogError) {
+      if (catalogError === 'Гол зураг болон тайлбар оруулна уу.' && typeof document !== 'undefined') {
+        const target = document.getElementById(f.images?.[0] ? 'product-description' : 'product-photo');
+        target?.scrollIntoView({block:'center'});
+        target?.focus();
+      }
+      return this.setState({ formError: catalogError });
+    }
     if (!String(f.title).trim()) return this.setState({ formError: 'Бүтээгдэхүүний нэрийг оруулна уу.' });
     const missingDesktop = (f.detailBlocks || []).findIndex(b => b && b.type === 'image' && b.mobileImg && !b.img);
     if (missingDesktop >= 0) return this.setState({ formError: 'Блок ' + (missingDesktop + 1) + ': компьютерийн үндсэн зургийг оруулна уу.' });
@@ -1629,6 +1646,7 @@ class Component extends DCLogic {
     const list = this.products();
     const editing = this.state.editId != null;
     const current = editing ? list.find(p => Number(p.id) === Number(this.state.editId)) : null;
+    if (editing && !current) return this.setState({formError:'Бараа устсан байна.'});
 
     const fields = {
       ...NudemaStore.catalog.productFields(f),
@@ -1638,10 +1656,10 @@ class Component extends DCLogic {
       badge: f.badge === 'Байхгүй' ? '' : f.badge,
       price: this.num(f.price),
       original: this.num(f.original) || 0,
-      stock: current && !f.stockEdited ? current.stock : this.num(f.stock),
+      stock: current && !f.stockEdited ? (f.baseProduct || current).stock : this.num(f.stock),
       desc: String(f.desc || '').trim(),
       ingredients: String(f.ingredients || '').trim(),
-      showOnHome: !!f.showOnHome,
+      showOnHome: !f.draft && !!f.showOnHome, draft: !!f.draft,
       shipping: String(f.shipping || '').trim(),
       pointsRate: this.num(f.pointsRate) || 0,
       options: (f.options || [])
@@ -1653,7 +1671,7 @@ class Component extends DCLogic {
     };
 
     const next = editing && current
-      ? list.map(p => Number(p.id) === Number(current.id) ? { ...p, ...fields } : p)
+      ? list.map(p => Number(p.id) === Number(current.id) ? { ...(f.baseProduct || p), ...fields } : p)
       : [{ id: NudemaStore.nextId(list), rating: '5.0', count: '0', sold: 0, bg: '#f4f5f3', ...fields }, ...list];
 
     // The local cache succeeding is not proof that the server accepted the save.
@@ -1661,7 +1679,7 @@ class Component extends DCLogic {
     this.setState({ productSaving: true, formError: '' });
     let ok = false;
     try {
-      ok = await NudemaStore.saveProductsAsync(next);
+      ok = await NudemaStore.saveProductsAsync(next, f.baseProduct);
     } catch (error) {
       this.setState({ formError: String(error && error.message || '') });
     } finally {
@@ -1696,18 +1714,18 @@ class Component extends DCLogic {
 
     /* ---- Захиалга ---- */
     const resolveItems = (order) => (order.items || []).map((it) => {
-      const p = allProducts.find(x => Number(x.id) === Number(it.pid));
-      const unit = Number.isFinite(Number(it.unit)) ? Number(it.unit) : (p ? p.price : 0);
+      const p = it.inventoryKey && allProducts.find(x => x.inventoryKey === it.inventoryKey);
+      const unit = Number.isFinite(Number(it.unit)) ? Number(it.unit) : 0;
       return {
-        name: p ? p.title : 'Устгагдсан бараа',
-        cat: p ? p.category : '—',
+        name: [it.title || 'Барааг шалгах шаардлагатай', it.optionLabel].filter(Boolean).join(' · '),
+        cat: it.category || '—',
         img: (p && p.img) || '',
         hasImg: !!(p && p.img),
         noImg: !(p && p.img),
-        price: money(unit),
+        price: it.unit == null ? '—' : money(unit),
         qty: it.qty + ' ширхэг',
         line: unit * it.qty,
-        total: money(unit * it.qty),
+        total: it.unit == null ? '—' : money(unit * it.qty),
       };
     });
 
@@ -1730,6 +1748,12 @@ class Component extends DCLogic {
         goods: money(subtotal),
         ship: shipping > 0 ? money(shipping) : 'Үнэгүй',
         cust: { name: o.customer || 'Зочин', email: o.email || '—', phone: o.phone || '—', addr: o.address || '—' },
+        note: o.note || '—', review: !!o.inventoryReview,
+        canReturn: cur === 'cancel' && o.shipped && o.inventoryDeducted && !o.returned,
+        confirmReturn: () => {
+          const counts = orderPolicy.returnQuantities(o);
+          if (counts) return this.setStatus(o.no,'cancel',counts);
+        },
         hasLocation: !!(o.location && Number.isFinite(Number(o.location.lat)) && Number.isFinite(Number(o.location.lng))),
         locationHref: o.location ? 'https://www.openstreetmap.org/?mlat=' + Number(o.location.lat) + '&mlon=' + Number(o.location.lng) + '#map=17/' + Number(o.location.lat) + '/' + Number(o.location.lng) : '',
         items,
@@ -1739,7 +1763,7 @@ class Component extends DCLogic {
 
     const q = String(state.q || '').trim().toLowerCase();
     const activeFilter = state.filter || 'all';
-    const matchOrder = (o) => !q || o.no.toLowerCase().includes(q) || String(o.user).toLowerCase().includes(q);
+    const matchOrder = o => orderPolicy.matchesOrder(o,q,this.state.fromDate,this.state.toDate);
     const shownOrders = allOrders.filter(o => orderPolicy.matches(o.key, activeFilter) && matchOrder(o));
     const pendingCount = allOrders.filter(o => o.key === 'pending').length;
 
@@ -1945,6 +1969,11 @@ class Component extends DCLogic {
 
       /* захиалга */
       filters, shownOrders,
+      fromDate: this.state.fromDate || '', toDate: this.state.toDate || '',
+      changeFrom: e => this.setState({fromDate:e.target.value}),
+      changeTo: e => this.setState({toDate:e.target.value}),
+      clearOrders: () => this.setState({q:'',filter:'all',ofilter:'all',fromDate:'',toDate:''}),
+      shownCount: shownOrders.length,
       noShownOrders: shownOrders.length === 0,
       detail,
       statusOpen: !!state.statusOpen,
@@ -2000,6 +2029,8 @@ class Component extends DCLogic {
       productSaved: !!state.productSaved,
       formError: state.formError || '',
       hasFormError: !!state.formError,
+      draftLabel: this.form().draft ? 'Ноорог · Нийтлэхээр сонгох' : 'Нийтлэх · Ноорог болгох',
+      toggleDraft: () => this.updForm({draft: !this.form().draft}),
       onFTitle: (e) => this.updForm({ title: e.target.value }),
       onFCategory: (e) => this.updForm({ category: e.target.value }),
       onFBadge: (e) => this.updForm({ badge: e.target.value }),
@@ -2009,7 +2040,6 @@ class Component extends DCLogic {
       onFDesc: (e) => this.updForm({ desc: e.target.value }),
       onFIngredients: (e) => this.updForm({ ingredients: e.target.value }),
       onFShipping: (e) => this.updForm({ shipping: e.target.value }),
-      onFPointsRate: (e) => this.updForm({ pointsRate: e.target.value }),
       onFHome: () => this.updForm({ showOnHome: !form.showOnHome }),
       homeToggleBg: form.showOnHome ? '#00b6d4' : '#cdd4e4',
       homeToggleLeft: form.showOnHome ? '23px' : '3px',

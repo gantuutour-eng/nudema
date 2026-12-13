@@ -175,14 +175,62 @@ test('catalog endpoint batches linked category renames and rejects orphan produc
   const db = require('./.test-db.cjs')();
   const context = payload => ({ env: { DB: db }, request: new Request('https://example.com/api/admin/catalog', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) });
   const products = store.read('products'), taxonomy = store.read('taxonomy');
+  for (const p of products) p.draft = true;
   const result = await onRequestPut(context({ products, taxonomy }));
   assert.equal(result.status, 200);
   const rows = db.sqlite.prepare('SELECT name,value FROM app_state ORDER BY name').all();
   assert.deepEqual(rows.map(row => row.name), ['products', 'taxonomy']);
-  assert.deepEqual(JSON.parse(rows[0].value), JSON.parse(JSON.stringify(products)));
+  assert.deepEqual(JSON.parse(rows[0].value).map(({inventoryKey,...p}) => p), JSON.parse(JSON.stringify(products)));
   assert.deepEqual(JSON.parse(rows[1].value), JSON.parse(JSON.stringify(taxonomy)));
   const rejected = await onRequestPut(context({ taxonomy, products: [{ ...products[0], category: 'Orphan' }] }));
   assert.equal(rejected.status, 400);
   assert.deepEqual(db.sqlite.prepare('SELECT name,value FROM app_state ORDER BY name').all(), rows);
   db.sqlite.close();
+});
+
+test('QA16/17/18/20 publication, normalized duplicates, brand alias, grouped amounts',async()=>{
+  const {store}=environment(), tax=store.read('taxonomy');
+  const products=store.read('products'), p=products[0];
+  const form={...store.catalog.formFields(p,tax),category:p.category,stock:'1',draft:false,images:['/p.webp'],desc:'Detail',options:[]};
+  const validate=patch=>store.catalog.validateProduct({...form,...patch},[],null,tax);
+  for(const price of ['69000','69 000','69,000']) assert.equal(validate({price}),'');
+  for(const price of ['69 00','-1','1.5','','6,90,00']) assert.ok(validate({price}));
+  assert.ok(validate({price:'10',images:[]}));
+  const options=[{label:' 50ml',add:0},{label:'50ML ',add:100}];
+  const {validateProducts}=await import('./functions/_catalog.js');
+  assert.equal(validate({price:'100',options}),validateProducts([{...p,options}]));
+  assert.ok(validateProducts([{...p,options}]));
+  assert.equal(store.catalog.filterProducts([{...p,brand:'SP SKIN'}],tax,{q:'spskin'}).length,1);
+});
+
+test('QA16 search toggles between one available and all 29 matching products',()=>{
+  const {context,store}=environment();
+  const product=store.read('products')[0];
+  store.write('products',Array.from({length:29},(_,id)=>({...product,id:id+1,brand:id%2?'SPSKIN':'SP SKIN',stock:id===0?1:0})));
+  const nodes={};
+  context.document={getElementById:id=>nodes[id]||=( {style:{}, value:'',addEventListener(name,fn){this[name]=fn}} )};
+  context.URL=URL;
+  context.location=new URL('https://example.invalid/search?q=spskin');
+  context.history={replaceState(){}};
+  for (const file of ['storefront-policy.js','catalog-search.js']) vm.runInContext(fs.readFileSync(file,'utf8'),context);
+  const count=()=>nodes.results.innerHTML.match(/product-id=/g).length;
+  assert.equal(count(),29);
+  nodes.availableOnly.checked=true;nodes.availableOnly.change();assert.equal(count(),1);
+  nodes.availableOnly.checked=false;nodes.availableOnly.change();assert.equal(count(),29);
+});
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(file+' QA17/18/20 editor validation and price round trip',async()=>{
+  const env=environment(),admin=component(env,file);
+  admin.reload();
+  admin.setState({pView:'new',editId:null,form:admin.blankForm(),productSaved:false});
+  assert.equal(admin.form().draft,true);
+  admin.updForm({draft:false,title:'Test',stock:'3',price:'69 000',original:'70,000'});
+  await admin.saveProduct();assert.match(admin.state.formError,/зураг/);
+  admin.updForm({images:['/test.webp'],desc:'Detail',options:[{label:'50ml',add:'1 000'},{label:'50ML',add:''}]});
+  await admin.saveProduct();assert.match(admin.state.formError,/давхардсан/);
+  admin.updForm({options:[{label:'50ml',add:'1 000'}]});
+  await admin.saveProduct();
+  const saved=env.store.read('products')[0];
+  assert.equal(saved.price,69000);assert.equal(saved.options[0].add,1000);
+  assert.equal(admin.formFromProduct(saved).price,'69,000');
 });
