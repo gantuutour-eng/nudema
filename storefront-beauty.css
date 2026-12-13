@@ -100,7 +100,25 @@ nudema-department-tabs {display:block;border-bottom:1px solid #191a1b}
 .nd-storefront .nd-membership small,.nd-storefront .nd-membership p { color: var(--nd-muted); }
 .nd-storefront .nd-membership a { background: var(--nd-primary); color: #fff; border: 0; border-radius: 8px; }
 .nd-storefront .nd-market-banner,.nd-storefront .nd-market-banner:nth-child(2) { border-radius: 12px; background: var(--nd-surface); color: var(--nd-text) !important; }
-.nd-storefront .nd-brand-strip a,.nd-storefront .nd-brand-strip a:nth-child(2n) { background: #f8f8fa; color: #494951; border-color: #efeff2; border-radius: 9px; }
+.nd-storefront .nd-brand-strip {grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.nd-storefront .nd-brand-strip a,.nd-storefront .nd-brand-strip a:nth-child(2n) {
+  display:flex;align-items:center;justify-content:space-between;overflow:hidden;isolation:isolate;
+  background:#f7f7f5;color:var(--nd-text);border:1px solid #eceee9;border-radius:14px;
+}
+.nd-brand-strip img {width:42%;max-width:196px;aspect-ratio:1;object-fit:cover;order:1}
+.nd-brand-strip span {padding:18px 8px 18px 8%;min-width:0}
+.nd-brand-strip strong {font-size:clamp(18px,2.1vw,30px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.nd-brand-strip small {display:block;font-size:13px;color:#55594e;font-weight:500;margin-top:9px}
+.nd-brand-strip b {font-size:17px;color:#25320f;margin-left:4px}
+.nd-brand-strip a:is(:hover,:focus-visible) strong {text-decoration:underline;text-decoration-color:#9bc428;text-underline-offset:5px}
+@media(max-width:650px) {
+  .nd-storefront .nd-brand-strip {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .nd-storefront .nd-brand-strip a {flex-direction:column;justify-content:center}
+  .nd-brand-strip img {width:100%;order:0;aspect-ratio:1;max-width:none}
+  .nd-brand-strip span {width:100%;padding:12px 14px;box-sizing:border-box;background:white}
+  .nd-brand-strip small {margin-top:3px;font-size:12px}
+  .nd-brand-strip b {float:right;line-height:1}
+}
 .nd-storefront .nd-review { border-top-color: var(--nd-line); }
 .nd-storefront .nd-review-stars { color: var(--nd-primary); }
 .nd-storefront .nd-support-area { background: #f8f8fa; }

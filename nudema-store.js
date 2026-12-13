@@ -278,17 +278,37 @@
   function typeForDepartment(department) {
     return ['beauty', 'medical', 'household'][DEPARTMENTS.indexOf(department)] || 'general';
   }
+  // Respect explicit brands. Only infer known, unambiguous title prefixes on legacy rows.
+  function productBrand(product) {
+    var name = String(product.brand || '').trim().replace(/\s+/g, ' ');
+    var title = String(product.title || '').trim();
+    if (!name && /^(?:sp\s*skin|эспискин)(?=$|[\s—–:,-])/i.test(title)) return 'SPSKIN';
+    if (!name && /^newderma(?=$|[\s—–:,-])/i.test(title)) return 'Newderma';
+    if (/^(?:sp\s*s{1,2}kin|эспискин)$/i.test(name)) return 'SPSKIN';
+    if (/^newderma$/i.test(name)) return 'Newderma';
+    return name;
+  }
+  function homePriority(p) {
+    return Number.isInteger(p.homePriority) && p.homePriority >= 1 && p.homePriority <= 6 ? p.homePriority : 0;
+  }
+  function byHomePriority(a, b) {
+    return (homePriority(a) || 7) - (homePriority(b) || 7);
+  }
   function catalogForm(product, value) {
     var p = product || {};
     var tax = normalizeTaxonomy(value);
     var department = tax.categoryDepartments[p.category] || tax.departments[0] || '';
     var fields = { department: department, productType: p.productType || typeForDepartment(department), specifications: clone(Array.isArray(p.specifications) ? p.specifications : []) };
     ['sku', 'brand', 'manufacturer', 'country', 'unit', 'expiryDate', 'ingredients'].forEach(function (key) { fields[key] = p[key] || ''; });
+    fields.brand = productBrand(p);
+    fields.homePriority = homePriority(p);
     return fields;
   }
   function catalogProductFields(form) {
     var fields = {};
     ['sku', 'brand', 'manufacturer', 'country', 'unit', 'expiryDate', 'ingredients', 'productType'].forEach(function (key) { fields[key] = String(form[key] || '').trim(); });
+    fields.brand = productBrand(form);
+    fields.homePriority = homePriority(form);
     fields.specifications = (form.specifications || []).filter(function (s) { return String(s.name || '').trim() && String(s.value || '').trim(); }).map(function (s) { return { name: s.name.trim(), value: s.value.trim() }; });
     return fields;
   }
@@ -338,6 +358,13 @@
       c.setState({ taxEdit: kind + ':' + index, taxDraft: name, taxDepartment: tax.categoryDepartments[name] || tax.departments[0] || '', taxError: '', taxConfirm: '' });
     }
     return {
+      homePriorityOptions: [0,1,2,3,4,5,6].map(function (rank) {
+        return { value: String(rank), label: rank ? String(rank) : 'Автоматаар', selected: rank === homePriority(f) ? 'selected' : '' };
+      }),
+      onHomePriority: function (event) {
+        var rank = Number(event.target.value);
+        c.updForm({ homePriority: rank, showOnHome: rank > 0 || !!f.showOnHome });
+      },
       adminDepartmentOptions: [{ value: '', label: 'Бүх бүлэг', selected: !c.state.pDepartment ? 'selected' : '' }].concat(options(tax.departments, c.state.pDepartment)),
       adminCategoryOptions: [{ value: '', label: 'Бүх ангилал', selected: !c.state.pCategory ? 'selected' : '' }].concat(options(tax.categories.filter(function (name) { return !c.state.pDepartment || tax.categoryDepartments[name] === c.state.pDepartment; }), c.state.pCategory)),
       onAdminDepartment: function (e) { c.setState({ pDepartment: e.target.value, pCategory: '' }); },
@@ -804,16 +831,21 @@
       productFields: catalogProductFields,
       validateProduct: validateCatalogProduct,
       adminValues: catalogAdminValues,
+      brand: productBrand,
+      byHomePriority: byHomePriority,
       filterProducts: function (products, value, filters) {
-        var tax = normalizeTaxonomy(value), f = filters || {}, q = String(f.q || '').trim().toLocaleLowerCase().replace(/sp\s+skin/g,'spskin');
+        var tax = normalizeTaxonomy(value), f = filters || {}, q = String(f.q || '').trim().toLowerCase().replace(/\bsp\s*s{1,2}kin\b/g,'spskin');
+        var brand = productBrand({brand: f.brand}).toLowerCase();
         return products.filter(function (p) {
           var department = tax.categoryDepartments[p.category] || '';
+          if (brand && productBrand(p).toLowerCase() !== brand) return false;
           if (f.department && f.department !== department) return false;
           if (f.category && f.category !== p.category) return false;
-          return !q || [p.title, p.category, department, p.desc, p.badge, p.sku, p.brand, p.manufacturer, p.country].concat((p.specifications || []).map(function (s) { return s.name + ' ' + s.value; })).join(' ').toLocaleLowerCase().replace(/sp\s+skin/g,'spskin').includes(q);
+          return !q || [p.title, p.category, department, p.desc, p.badge, p.sku, productBrand(p), p.manufacturer, p.country].concat((p.specifications || []).map(function (s) { return s.name + ' ' + s.value; })).join(' ').toLocaleLowerCase().replace(/sp\s+skin/g,'spskin').includes(q);
         });
       },
       productInfo: function (p) {
+        p = { ...p, brand: productBrand(p) };
         var labels = { sku: 'SKU', brand: 'Брэнд', manufacturer: 'Үйлдвэрлэгч', country: 'Үйлдвэрлэсэн улс', unit: 'Борлуулах нэгж', expiryDate: 'Дуусах хугацаа' };
         return Object.keys(labels).filter(function (key) { return p[key]; }).map(function (key) { return { name: labels[key], value: p[key] }; }).concat(Array.isArray(p.specifications) ? p.specifications : []);
       },
