@@ -2,8 +2,11 @@ import { createSession, hashPassword, normalizeEmail, normalizePhone, publicUser
 import { dbFrom, ensureSchema, error, json } from '../../_lib.js';
 
 export async function onRequestPost(context) {
+  let body;
+  try { body = await context.request.json(); } catch { return error('Мэдээллээ дахин шалгана уу.'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return error('Мэдээллээ дахин шалгана уу.');
+  let stage = 'schema';
   try {
-    const body = await context.request.json();
     const email = normalizeEmail(body.email);
     const phone = normalizePhone(body.phone);
     const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 120);
@@ -20,16 +23,22 @@ export async function onRequestPost(context) {
     if (duplicate) return error(duplicate.email === email ? 'Энэ и-мэйл бүртгэлтэй байна.' : 'Энэ утасны дугаар бүртгэлтэй байна.', 409);
 
     const id = crypto.randomUUID();
+    stage = 'credential';
     const passwordData = await hashPassword(password);
-    await db.prepare(
-      `INSERT INTO users (id, email, phone, name, password_hash, password_salt, marketing)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, email, phone, name, passwordData.hash, passwordData.salt, body.marketing === true ? 1 : 0).run();
-    const user = await db.prepare('SELECT id, email, phone, name, marketing, created_at FROM users WHERE id = ?').bind(id).first();
-    const cookie = await createSession(db, context.request, id, true);
+    stage = 'account-session';
+    const createdAt = new Date().toISOString();
+    const insertUser = db.prepare(
+      `INSERT INTO users (id, email, phone, name, password_hash, password_salt, marketing, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, email, phone, name, passwordData.hash, passwordData.salt, body.marketing === true ? 1 : 0, createdAt, createdAt);
+    const cookie = await createSession(db, context.request, id, true, [insertUser]);
+    const user = { id, email, phone, name, marketing: body.marketing === true ? 1 : 0, created_at: createdAt };
     return json({ ok: true, user: publicUser(user) }, 201, { 'Set-Cookie': cookie });
   } catch (cause) {
     if (cause && cause.message && cause.message.includes('UNIQUE')) return error('И-мэйл эсвэл утасны дугаар бүртгэлтэй байна.', 409);
-    return error('Бүртгэл үүсгэж чадсангүй.', 500);
+    // Log only a stage and stable error type; never log input, cookies or hashes.
+    console.error('customer-signup', stage, cause instanceof Error ? cause.name : 'unknown');
+    return error('Бүртгэл үүсгэж чадсангүй. Түр хүлээгээд дахин оролдоно уу.', 500);
   }
 }
+

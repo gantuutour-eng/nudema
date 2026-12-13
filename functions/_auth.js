@@ -1,7 +1,12 @@
 const encoder = new TextEncoder();
 const SESSION_COOKIE = 'nudema_session';
 const SESSION_DAYS = 30;
-const PBKDF2_ITERATIONS = 120000;
+// Existing unprefixed records are PBKDF2-SHA256/120k; do not reinterpret them.
+const LEGACY_KDF = { hash: 'SHA-256', iterations: 120000 };
+const PASSWORD_KDF = { hash: 'SHA-512', iterations: 210000 };
+// Some hosted Web Crypto configurations cap an operation at 100k iterations.
+const COMPAT_KDF = { hash: 'SHA-512', iterations: 100000 };
+const PASSWORD_TAG = 'pbkdf2-sha512';
 
 function toHex(bytes) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -31,23 +36,65 @@ export function normalizePhone(value) {
   return String(value || '').replace(/\D/g, '').replace(/^976(?=\d{8}$)/, '').slice(0, 20);
 }
 
-export async function hashPassword(password, saltHex = randomHex(16)) {
+async function derivePassword(password, saltHex, kdf) {
   const material = await crypto.subtle.importKey(
     'raw', encoder.encode(String(password)), 'PBKDF2', false, ['deriveBits'],
   );
   const bits = await crypto.subtle.deriveBits({
     name: 'PBKDF2',
-    hash: 'SHA-256',
+    hash: kdf.hash,
     salt: fromHex(saltHex),
-    iterations: PBKDF2_ITERATIONS,
+    iterations: kdf.iterations,
   }, material, 256);
-  return { salt: saltHex, hash: toHex(new Uint8Array(bits)) };
+  return toHex(new Uint8Array(bits));
+}
+
+function iterationLimited(error) {
+  return (error?.name === 'NotSupportedError' || error?.name === 'OperationError' || error?.name === 'RangeError') &&
+    /iteration|100,?000/i.test(String(error?.message || ''));
+}
+
+export async function hashPassword(password, saltHex = randomHex(16)) {
+  if (!/^[0-9a-f]{32}$/i.test(saltHex)) throw new TypeError('Invalid password salt.');
+  let kdf = PASSWORD_KDF;
+  let hash;
+  try {
+    hash = await derivePassword(password, saltHex, kdf);
+  } catch (error) {
+    if (!iterationLimited(error)) throw error;
+    kdf = COMPAT_KDF;
+    hash = await derivePassword(password, saltHex, kdf);
+  }
+  return { salt: saltHex, hash: `${PASSWORD_TAG}$${kdf.iterations}$${hash}` };
 }
 
 export async function verifyPassword(password, salt, expectedHash) {
-  const actual = await hashPassword(password, salt);
-  const left = fromHex(actual.hash);
-  const right = fromHex(expectedHash);
+  if (!/^[0-9a-f]{32}$/i.test(String(salt || '')) || typeof expectedHash !== 'string') return false;
+  let kdf = LEGACY_KDF;
+  let expected = expectedHash;
+  if (expectedHash.startsWith(PASSWORD_TAG + '$')) {
+    const parsed = /^pbkdf2-sha512\$(210000|100000)\$([0-9a-f]{64})$/i.exec(expectedHash);
+    if (!parsed) return false;
+    kdf = parsed[1] === String(PASSWORD_KDF.iterations) ? PASSWORD_KDF : COMPAT_KDF;
+    expected = parsed[2];
+  } else if (!/^[0-9a-f]{64}$/i.test(expectedHash)) return false;
+  let actualHash;
+  try {
+    actualHash = await derivePassword(password, salt, kdf);
+  } catch (error) {
+    // Some deployments have Node native crypto enabled even when subtle caps PBKDF2.
+    // This fallback only verifies the existing parameters; there is no downgrade on login.
+    if (!iterationLimited(error)) throw error;
+    const nodeCrypto = typeof process === 'object' ? process.getBuiltinModule?.('node:crypto') : null;
+    if (!nodeCrypto?.pbkdf2) throw error;
+    actualHash = await new Promise((resolve, reject) => {
+      nodeCrypto.pbkdf2(String(password), fromHex(salt), kdf.iterations, 32,
+        kdf.hash.toLowerCase().replace('-', ''),
+        (error, derived) => error ? reject(error) : resolve(toHex(derived)));
+    });
+  }
+  const left = fromHex(actualHash);
+  const right = fromHex(expected);
   if (left.length !== right.length || !left.length) return false;
   let mismatch = 0;
   for (let i = 0; i < left.length; i += 1) mismatch |= left[i] ^ right[i];
@@ -68,15 +115,16 @@ function sessionCookie(request, token, maxAge) {
   return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 
-export async function createSession(db, request, userId, remember = true) {
+export async function createSession(db, request, userId, remember = true, before = []) {
   const token = randomHex(32);
   const tokenHash = await sha256(token);
   const days = remember ? SESSION_DAYS : 1;
   const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-  await db.prepare('DELETE FROM user_sessions WHERE expires_at <= ?').bind(new Date().toISOString()).run();
-  await db.prepare(
-    'INSERT INTO user_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
-  ).bind(tokenHash, userId, expiresAt).run();
+  await db.batch([
+    ...before,
+    db.prepare('DELETE FROM user_sessions WHERE expires_at <= ?').bind(new Date().toISOString()),
+    db.prepare('INSERT INTO user_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').bind(tokenHash, userId, expiresAt),
+  ]);
   return sessionCookie(request, token, days * 86400);
 }
 
@@ -108,3 +156,4 @@ export function publicUser(row) {
     createdAt: row.created_at,
   } : null;
 }
+
