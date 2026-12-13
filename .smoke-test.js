@@ -34,6 +34,7 @@ const ctx = vm.createContext({
 ctx.globalThis = ctx;
 
 vm.runInContext(fs.readFileSync('nudema-store.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('storefront-policy.js', 'utf8'), ctx);
 
 /* ---- DCLogic stub ---- */
 vm.runInContext(`
@@ -405,8 +406,12 @@ check('#id=2 hash-аар ажиллана', byHash.renderVals().title === 'Та�
 win.location.hash = '';
 
 // Сэтгэгдэл тухайн бараагаар шүүгдэх ёстой
+const ambiguousLegacy = openProduct('?id=6').renderVals();
+check('товчилсон нэрээр сэтгэгдэл тааруулахгүй', !ambiguousLegacy.reviews.some((r) => r.user === 'Энхжаргал Б.'));
+const reviewFixtures = NudemaStore_read('reviews');
+vm.runInContext('window.NudemaStore.write("reviews", ' + JSON.stringify(reviewFixtures.map(r => r.user === 'Энхжаргал Б.' || r.name === 'Энхжаргал Б.' ? { ...r, productId: 6 } : r)) + ')', ctx);
 const revProd = openProduct('?id=6').renderVals();
-check('ретинол серумд сэтгэгдэл тааруулсан', revProd.reviews.some((r) => r.user === 'Энхжаргал Б.'), revProd.reviews.length + ' ширхэг');
+check('ретинол серумд барааны кодоор сэтгэгдэл тааруулсан', revProd.reviews.some((r) => r.user === 'Энхжаргал Б.'), revProd.reviews.length + ' ширхэг');
 const noRev = openProduct('?id=8').renderVals();
 check('тохирох сэтгэгдэлгүй бол хоосон төлөв', noRev.noReviews === true, noRev.reviews.length + ' ширхэг');
 

@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
 <link rel="stylesheet" href="/storefront-queenit.css?v=20261201-r1">
+<script src="/storefront-policy.js?v=20261213-r1"></script>
 </head>
 <body class="nd-storefront">
 <noscript>
@@ -219,7 +220,7 @@ class Component extends DCLogic {
     });
 
     // "Албан ёсны дэлгүүр" — админд "Нүүр хуудсанд харуулах" асаалттай бараанууд
-    const officialProducts = allProducts.filter(p => p.showOnHome).slice(0, 4).map(p => toCard(p));
+    const officialProducts = window.NudemaStorefront.recommend(allProducts.filter(p => p.showOnHome)).slice(0, 4).map(p => toCard(p));
 
     // "Хамгийн эрэлттэй" — борлуулалтаар эрэмбэлсэн бүх бараа.
     // Таб сонгосны ДАРАА эхний 4-ийг авна; эсрэгээр хийвэл ихэнх таб хоосон гарна.
@@ -234,7 +235,7 @@ class Component extends DCLogic {
       style: `border:1px solid ${this.state.tab === t.key ? '#00b6d4' : '#d7ddd7'};background:${this.state.tab === t.key ? '#00b6d4' : '#fff'};color:${this.state.tab === t.key ? '#fff' : '#5c6660'};font-family:inherit;font-size:14px;font-weight:700;padding:9px 22px;border-radius:22px;cursor:pointer;`,
     }));
 
-    const bestFiltered = (this.state.tab === 'all' ? bestPool : bestPool.filter(p => p.category === this.state.tab))
+    const bestFiltered = window.NudemaStorefront.recommend(this.state.tab === 'all' ? bestPool : bestPool.filter(p => p.category === this.state.tab))
       .slice(0, 4)
       .map((p, i) => toCard(p, { rank: String(i + 1).padStart(2, '0'), cat: p.category, bg: p.bg || '#f4f5f3' }));
     const bestEmpty = bestFiltered.length === 0;
@@ -250,14 +251,14 @@ class Component extends DCLogic {
       .map((text, i) => ({ id: i, text }));
 
     // Админд "Нуух" дарсан сэтгэгдлийг харуулахгүй
-    const reviewsRaw = allReviews.filter(r => !r.hidden);
+    const reviewsRaw = allReviews.filter(r => !r.hidden && Number(r.rating) >= 1 && Number(r.rating) <= 5);
     const avgRating = reviewsRaw.length
-      ? (reviewsRaw.reduce((a, r) => a + Number(r.rating || 5), 0) / reviewsRaw.length).toFixed(1)
+      ? (reviewsRaw.reduce((a, r) => a + Number(r.rating), 0) / reviewsRaw.length).toFixed(1)
       : '5.0';
     // Тасралтгүй гүйлгэхийн тулд жагсаалтыг хоёр дахин давтана
     const reviewLoop = [...reviewsRaw, ...reviewsRaw].map((r, i) => ({
       ...r, id: i, initial: r.name.charAt(0),
-      stars: '★★★★★'.slice(0, Math.max(1, Math.round(Number(r.rating || 5)))),
+      stars: '★★★★★'.slice(0, Math.max(1, Math.round(Number(r.rating)))),
       hasReply: !!r.reply,
     }));
 
@@ -266,7 +267,7 @@ class Component extends DCLogic {
       hasVideo: !!embedUrl, noVideo: !embedUrl, embedUrl, askVideo,
       officialProducts, tabs, bestFiltered, bestEmpty, reviewLoop,
       marqueeLoop, membershipBanner, hasMembershipBanner: !!membershipBanner,
-      reviewSummary: `${money(reviewsRaw.length * 4500)}+ жинхэнэ хэрэглэгчийн үнэлгээ · ★ ${avgRating}`,
+      reviewSummary: `${money(reviewsRaw.length)} хэрэглэгчийн үнэлгээ · ★ ${avgRating}`,
       shopName: settings.shopName,
       shopPhone: settings.phone,
       shopEmail: settings.email,

@@ -69,3 +69,9 @@
 /react-ui/
   Cache-Control: no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
+
+/storefront-ui.js
+  Cache-Control: no-cache, must-revalidate
+
+/storefront-policy.js
+  Cache-Control: no-cache, must-revalidate

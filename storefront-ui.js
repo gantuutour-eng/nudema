@@ -60,6 +60,7 @@
       const img = product.img || (Array.isArray(product.images) && product.images[0]) || '';
       const discount = product.original > product.price ? Math.round((1 - product.price / product.original) * 100) : 0;
       const available = Number(product.stock) > 0;
+      const review = window.NudemaStorefront ? window.NudemaStorefront.reviewSummary(product) : null;
       const href = '/product?id=' + encodeURIComponent(product.id);
       this.innerHTML = '<article class="nd-card"><div class="nd-card-visual"><a class="nd-card-photo' + (img ? '' : ' nd-card-illustration') + '" href="' + href + '"><img src="' + esc(img || artFor(product)) + '" loading="lazy" decoding="async" alt="' + esc(img ? product.title : 'Бүтээгдэхүүний зураг бэлтгэгдэж байна') + '">' +
         (product.badge ? '<span class="nd-card-badge">' + esc(product.badge) + '</span>' : '') + (!available ? '<span class="nd-stock-out">Дууссан</span>' : '') + '</a>' +
@@ -67,7 +68,7 @@
         '<a class="nd-card-name" href="' + href + '">' + esc(product.title) + '</a>' +
         (discount ? '<div class="nd-card-original">' + NudemaStore.money(product.original) + '₮</div>' : '') +
         '<div class="nd-card-price">' + (discount ? '<span>' + discount + '%</span> ' : '') + NudemaStore.money(product.price) + '₮</div>' +
-        (Number(product.count && String(product.count).replace(/,/g, '')) > 0 ? '<div class="nd-card-review"><span>★</span> ' + esc(product.rating || '') + ' <span>· ' + esc(product.count) + '</span></div>' : '') + '</article>';
+        (review && review.count > 0 ? '<div class="nd-card-review"><span>★</span> ' + esc(review.rating.toFixed(1)) + ' <span>· ' + esc(NudemaStore.money(review.count)) + '</span></div>' : '') + '</article>';
       const button = this.querySelector('button');
       button.addEventListener('click', () => {
         if (!available || !window.NudemaCart) return;
@@ -100,7 +101,7 @@
       const tax = NudemaStore.catalog.normalizeTaxonomy(NudemaStore.read('taxonomy'));
       const products = NudemaStore.read('products');
       const links = tax.departments.map((name, i) => ({ name, href: '/search?department=' + encodeURIComponent(name), img: departmentImage(name, i, products, tax) }));
-      links.push({ name: 'Хамгийн эрэлттэй', href: '#best-products', img: productImage(products.slice().sort((a, b) => (b.sold || 0) - (a.sold || 0))[0]) });
+      links.push({ name: 'Хамгийн эрэлттэй', href: '#best-products', img: productImage((window.NudemaStorefront ? window.NudemaStorefront.recommend(products) : products.slice()).sort((a, b) => (b.sold || 0) - (a.sold || 0))[0]) });
       links.push({ name: 'Бүгдийг үзэх', href: '/search#departmentFilter', img: '/assets/storefront/care.svg' });
       this.innerHTML = '<nav class="nd-shortcuts" aria-label="Дээд бүлгээр үзэх">' + links.map(link => '<a href="' + esc(link.href) + '"><img src="' + esc(link.img) + '" alt="" loading="lazy" decoding="async"><span>' + esc(link.name) + '</span></a>').join('') + '</nav>';
     }
@@ -165,7 +166,7 @@
       const categories = tax.categories.filter(c => !department || tax.categoryDepartments[c] === department);
       if (!categories.includes(this.category)) this.category = '';
       const filtered = NudemaStore.catalog.filterProducts(products.filter(p => p.showOnHome), tax, { department, category: this.category });
-      const visible = filtered.slice(0, 5);
+      const visible = (window.NudemaStorefront ? window.NudemaStorefront.recommend(filtered) : filtered).slice(0, 5);
       const columns = Math.min(Math.max(products.filter(p => p.showOnHome).length, 4), 5);
       this.innerHTML = '<div class="nd-curation-panel">' + (categories.length > 1 ? '<div class="nd-curation-filters"><button type="button" data-category="" aria-pressed="' + !this.category + '">Бүгд</button>' + categories.map(name => '<button type="button" data-category="' + esc(name) + '" aria-pressed="' + (this.category === name) + '">' + esc(name) + '</button>').join('') + '</div>' : '') + '<div class="nd-products nd-curation-products" style="--nd-card-columns:' + columns + '">' + visible.map(p => '<nudema-product-card product-id="' + esc(p.id) + '"></nudema-product-card>').join('') + '</div>' +
         (!visible.length ? '<p class="nd-empty">Энэ ангилалд онцлох бүтээгдэхүүн хараахан нэмэгдээгүй байна.</p>' : '') + '<a class="nd-curation-more" href="/search' + (department ? '?department=' + encodeURIComponent(department) : '') + '">+ Бүтээгдэхүүн цааш үзэх <strong>' + filtered.length + '</strong></a></div>';
