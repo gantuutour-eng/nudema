@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Дэлгэрэнгүй зураг багцаар солих | Nudema админ</title>
+<script defer src="/admin-bulk-detail.js?v=1"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f8fa;color:#203b43;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:32px auto;padding:0 16px}
+a{color:#076478}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.2}
+section{background:white;border:1px solid #d9e7ec;border-radius:16px;padding:20px;margin-top:14px}
+label{display:block;font-weight:700;margin:12px 0}
+input{display:block;margin:5px 0;max-width:100%;font:inherit}
+button{background:#087f91;color:white;border:0;padding:12px 20px;font:700 16px/1.2 system-ui;border-radius:9px;min-height:44px;cursor:pointer}
+button:disabled{color:#294654;background:#dce8ed;cursor:not-allowed}
+[role=status]{font-weight:650}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;text-align:left;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid #e3ecf0;overflow-wrap:anywhere}
+th{background:#ecf7f9}
+</style>
+</head>
+<body>
+<main>
+<a href="/admin">‹ Админ руу буцах</a>
+<h1>Дэлгэрэнгүй зураг багцаар солих</h1>
+<p>Зөвхөн байгаа бүтээгдэхүүний компьютер, гар утасны дэлгэрэнгүй зургийг солино. Үнэ, нөөц, гол зураг болон ангилал өөрчлөгдөхгүй.</p>
+<section aria-label="Зургийн багц файл">
+<h2>1. JSON файлаа сонгоод шалгах</h2>
+<label>PC болон гар утасны WebP зургуудтай JSON
+  <input type="file" id="batch-file" accept=".json,application/json" disabled>
+</label>
+<p>Нэг удаад 40 хүртэл бүтээгдэхүүн. Эхлээд SKU, файлын нэр болон зургийн хэмжээг шалгана.</p>
+<p id="batch-status" role="status" aria-live="polite">Админы эрхийг шалгаж байна…</p>
+<div class="table-wrap" tabindex="0" aria-label="Бүтээгдэхүүн таарсан үр дүн">
+<table>
+<thead><tr><th scope="col">SKU</th><th scope="col">Бүтээгдэхүүн</th><th scope="col">Компьютер</th><th scope="col">Гар утас</th><th scope="col">Төлөв</th></tr></thead>
+<tbody id="batch-rows"></tbody>
+</table>
+</div>
+<h2>2. Шалгасан зургуудыг хэрэгжүүлэх</h2>
+<p>Доорх товчийг дарсны дараа л зургуудыг байршуулж, холбоно.</p>
+<button type="button" id="batch-apply" disabled>Шалгасан бүх зургийг хэрэгжүүлэх</button>
+</section>
+</main>
+</body>
+</html>

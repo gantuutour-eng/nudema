@@ -5,6 +5,7 @@ function permissionFor(path, method) {
   if (path === 'state') return method === 'GET' ? 'session' : method === 'POST' ? 'owner' : null;
   if (path === 'team') return ['GET', 'POST', 'PUT'].includes(method) ? 'team' : null;
   if (path === 'audit') return method === 'GET' ? 'audit' : null;
+  if (path === 'detail-art') return ['GET', 'PATCH'].includes(method) ? 'products' : null;
   if (path === 'catalog') return method === 'PUT' ? 'products' : null;
   if (path.startsWith('orders/')) return method === 'PATCH' ? 'orders' : null;
   if (path === 'images' || path.startsWith('images/')) return ['POST', 'DELETE'].includes(method) ? 'images' : null;
