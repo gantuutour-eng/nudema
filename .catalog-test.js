@@ -9,6 +9,7 @@ function environment(location = { hostname: 'localhost', port: '4321', protocol:
   const window = { location, localStorage, addEventListener: (n, f) => (listeners[n] ||= []).push(f), removeEventListener: (n, f) => { listeners[n] = (listeners[n] || []).filter(listener => listener !== f); }, dispatchEvent: e => (listeners[e.type] || []).forEach(f => f(e)) };
   const context = vm.createContext({ window, localStorage, console, URLSearchParams, CustomEvent: class { constructor(type, data) { this.type = type; this.detail = data.detail; } }, setTimeout: f => { timers.add(f); return 0; }, clearTimeout() {}, setInterval() {}, clearInterval() {} });
   vm.runInContext(fs.readFileSync('nudema-store.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('admin-order-policy.js', 'utf8'), context);
   context.NudemaStore = window.NudemaStore;
   vm.runInContext('class DCLogic { constructor() {this.props={};} setState(p) {Object.assign(this.state, typeof p === "function" ? p(this.state) : p);} }', context);
   return { context, mem, store: window.NudemaStore };
