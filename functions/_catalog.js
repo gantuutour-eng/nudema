@@ -42,6 +42,7 @@ export function validateProducts(products) {
     const sku = String(p.sku || '').trim().toLocaleLowerCase();
     if (sku && skus.has(sku)) return 'Duplicate SKU.';
     if (sku) skus.add(sku);
+    if (p.homePriority !== undefined && (!Number.isInteger(p.homePriority) || p.homePriority < 0 || p.homePriority > 6)) return 'Invalid home recommendation priority.';
     if (p.productType && !['general', 'beauty', 'medical', 'household'].includes(p.productType)) return 'Invalid product type.';
     if (p.specifications !== undefined && (!Array.isArray(p.specifications) || p.specifications.length > 20 || p.specifications.some(s => !s || typeof s.name !== 'string' || typeof s.value !== 'string'))) return 'Invalid product specifications.';
   }

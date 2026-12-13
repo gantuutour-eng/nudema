@@ -57,7 +57,7 @@
       if (this.closest('x-dc')) return;
       const product = NudemaStore.read('products').find(p => String(p.id) === this.getAttribute('product-id'));
       if (!product) { this.replaceChildren(); return; }
-      const brand = String(product.brand || '').trim();
+      const brand = NudemaStore.catalog.brand(product);
       const normalizedBrand = brand.toLowerCase().replace(/\s/g, '');
       const words = product.title.trim().split(/\s+/);
       let label = product.title;
@@ -183,13 +183,13 @@
   class Curation extends StoreElement {
     render() {
       const tax = NudemaStore.catalog.normalizeTaxonomy(NudemaStore.read('taxonomy'));
-      const products = NudemaStore.read('products');
+      const products = NudemaStore.read('products').filter(p => !p.draft && p.showOnHome).sort(NudemaStore.catalog.byHomePriority);
       const department = tax.departments.includes(this.department) ? this.department : '';
-      const categories = tax.categories.filter(c => products.some(p => p.showOnHome && p.category === c) && (!department || tax.categoryDepartments[c] === department));
+      const categories = tax.categories.filter(c => products.some(p => p.category === c) && (!department || tax.categoryDepartments[c] === department));
       if (!categories.includes(this.category)) this.category = '';
-      const filtered = NudemaStore.catalog.filterProducts(products.filter(p => p.showOnHome), tax, { department, category: this.category });
+      const filtered = NudemaStore.catalog.filterProducts(products, tax, { department, category: this.category });
       const visible = (window.NudemaStorefront ? window.NudemaStorefront.recommend(filtered) : filtered).slice(0, 6);
-      const columns = Math.min(Math.max(products.filter(p => p.showOnHome).length, 4), 5);
+      const columns = Math.min(Math.max(products.length, 4), 5);
       this.innerHTML = '<div class="nd-curation-panel">' + (categories.length > 1 ? '<div class="nd-curation-filters"><button type="button" data-category="" aria-pressed="' + !this.category + '">Бүгд</button>' + categories.map(name => '<button type="button" data-category="' + esc(name) + '" aria-pressed="' + (this.category === name) + '">' + esc(name) + '</button>').join('') + '</div>' : '') + '<div class="nd-products nd-curation-products" style="--nd-card-columns:' + columns + '">' + visible.map(p => '<nudema-product-card product-id="' + esc(p.id) + '"></nudema-product-card>').join('') + '</div>' +
         (!visible.length ? '<p class="nd-empty">Энэ ангилалд онцлох бүтээгдэхүүн хараахан нэмэгдээгүй байна.</p>' : '') + '<a class="nd-curation-more" href="/search' + (this.category ? '?category=' + encodeURIComponent(this.category) : department ? '?department=' + encodeURIComponent(department) : '') + '">+ Бүтээгдэхүүн цааш үзэх <strong>' + filtered.length + '</strong></a></div>';
       this.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => { this.category = button.dataset.category; this.render(); }));
@@ -217,10 +217,24 @@
       const tax = NudemaStore.catalog.normalizeTaxonomy(NudemaStore.read('taxonomy'));
       const products = NudemaStore.read('products');
       const departments = tax.departments.slice(1, 3).filter(name => NudemaStore.catalog.filterProducts(products, tax, { department: name }).length);
-      const brands = [...new Set(products.map(p => String(p.brand || '').trim()).filter(Boolean))].slice(0, 8);
+      const groups = new Map();
+      for (const product of products) {
+        const name = NudemaStore.catalog.brand(product);
+        if (!name || product.draft) continue;
+        const key = name.toLowerCase();
+        if (!groups.has(key)) groups.set(key, { name, items: [] });
+        groups.get(key).items.push(product);
+      }
+      const brands = Array.from(groups.values()).slice(0, 8).map(({ name, items }) => {
+        const photos = items.filter(p => p.img || p.images?.[0]).sort(NudemaStore.catalog.byHomePriority);
+        const cover = photos.find(p => p.stock > 0) || photos[0];
+        const art = cover ? '<img src="' + esc(productImage(cover)) + '" loading="lazy" alt="">' : '';
+        return '<a href="/search?brand=' + encodeURIComponent(name) + '">' + art +
+          '<span><strong>' + esc(name) + '</strong><small>' + items.length + ' бараа <b aria-hidden="true">→</b></small></span></a>';
+      });
       this.innerHTML = (departments.length ? '<section class="nd-content"><div class="nd-market-banners">' + departments.map((name, i) =>
         '<a class="nd-market-banner" href="/search?department=' + encodeURIComponent(name) + '"><div><small>Nudema in Mongolia</small><strong>' + esc(name) + '</strong><span>Бүтээгдэхүүнтэй танилцах →</span></div><img src="' + esc(departmentImage(name, tax.departments.indexOf(name), products, tax)) + '" alt="" loading="lazy"></a>').join('') + '</div></section>' : '') +
-        (brands.length ? '<section class="nd-content"><div class="nd-section-heading"><h2>Санал болгох брэндүүд</h2><a href="/search">Бүгдийг үзэх ›</a></div><div class="nd-brand-strip">' + brands.map(name => '<a href="/search?q=' + encodeURIComponent(name) + '">' + esc(name) + '</a>').join('') + '</div></section>' : '');
+        (brands.length ? '<section class="nd-content"><div class="nd-section-heading"><h2>Санал болгох брэндүүд</h2><a href="/search">Бүгдийг үзэх ›</a></div><div class="nd-brand-strip">' + brands.join('') + '</div></section>' : '');
     }
   }
   class QuickActions extends HTMLElement {

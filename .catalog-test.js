@@ -257,3 +257,43 @@ for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(
   assert.equal(saved.price,69000);assert.equal(saved.options[0].add,1000);
   assert.equal(admin.formFromProduct(saved).price,'69,000');
 });
+
+test('brand cards, exact brand searches and editor use a shared canonical name', () => {
+  const { store } = environment(), catalog = store.catalog, tax = store.read('taxonomy');
+  const rows = [
+    { title: 'Serum', brand: ' SPSskin ' },
+    { title: 'SP SKIN маск' },
+    { title: 'ЭСПИСКИН — маск' },
+    { title: 'Newderma Intensive PDRN' },
+    { title: 'Newderma accessory', brand: 'Other' },
+    { title: 'Newdermax cream' },
+    { title: 'Serum', brand: 'SP SKIN' }
+  ];
+  assert.deepEqual(rows.map(catalog.brand), ['SPSKIN','SPSKIN','SPSKIN','Newderma','Other','','SPSKIN']);
+  assert.equal(catalog.filterProducts(rows, tax, {brand:'spskin'}).length, 4);
+  assert.equal(catalog.filterProducts(rows, tax, {q:'SPSskin'}).length, 4);
+  assert.deepEqual(catalog.filterProducts(rows, tax, {brand:'Newderma'}), [rows[3]]);
+  assert.equal(catalog.productInfo(rows[3])[0].value, 'Newderma');
+  assert.equal(catalog.formFields(rows[0], tax).brand, 'SPSKIN');
+  assert.equal(rows[0].brand, ' SPSskin ');
+});
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) {
+  test(file + ' recommendation priority saves with the published product', async () => {
+    const env = environment(), admin = component(env, file);
+    admin.reload();
+    admin.setState({pView:'new',editId:null,form:admin.blankForm()});
+    admin.updForm({title:'Newderma Serum',draft:false,price:'5000',stock:'1',desc:'Details',images:['/test.webp']});
+    env.store.catalog.adminValues(admin).onHomePriority({target:{value:'2'}});
+    await admin.saveProduct();
+    const saved = env.store.read('products')[0];
+    assert.equal(saved.homePriority,2);
+    assert.equal(saved.showOnHome,true);
+    assert.equal(saved.brand,'Newderma');
+    assert.equal(admin.formFromProduct(saved).homePriority,2);
+    const items = [{id:1},{id:2,homePriority:2},{id:3,homePriority:1},{id:4,homePriority:2}];
+    assert.deepEqual(items.sort(env.store.catalog.byHomePriority).map(p=>p.id),[3,2,4,1]);
+    const {validateProducts}=await import('./functions/_catalog.js');
+    for (const homePriority of [-1,7,1.5,'1']) assert.match(validateProducts([{...saved,homePriority}]),/priority/);
+  });
+}
