@@ -28,7 +28,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 <script src="./assets/vendor/react-dom-18.3.1.production.min.js"></script>
 <script defer src="/support.js?v=20261116-r2"></script>
 <script src="/admin-team.js?v=20261117-r3"></script>
-<script src="/nudema-store.js?v=20261213-r5"></script>
+<script src="/nudema-store.js?v=20261213-r6"></script>
 </head>
 <body class="nd-admin nd-admin-booting">
 <div id="nd-admin-startup" role="status" aria-live="polite"><div class="nd-startup-content"><img src="/assets/brand/nudema-logo.svg" alt="Nudema"><span id="nd-admin-startup-message">Түр хүлээнэ үү…</span><br><button id="nd-admin-startup-retry" type="button" hidden>Дахин ачаалах</button></div></div>
@@ -49,7 +49,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   .aScroll::-webkit-scrollbar { height: 8px; }
 </style>
 <script src="/image-slot.js?v=20261116-r2"></script>
-<script src="/nudema-store.js?v=20261213-r5"></script>
+<script src="/nudema-store.js?v=20261213-r6"></script>
 <script src="/admin-order-policy.js?v=1"></script>
 <link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
@@ -592,6 +592,20 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                     </select>
                   </label>
                   <p style="font-size:12px;color:#586472;line-height:1.5;margin:8px 0 0;">1 нь хамгийн өндөр. Дугаар сонговол нүүрэнд харуулна. Бэлэн барааг түрүүлж, нийт 6 хүртэлх барааг харуулна.</p>
+                </div>
+                <div style="margin-top:14px;padding:16px;border:1px solid #dfe5dc;border-radius:14px;background:white;color:#263238;">
+                  <strong style="font-size:14px;">Хамт хэрэглэх бүтээгдэхүүн ({{ pairCount }}/4)</strong>
+                  <p style="font-size:12px;line-height:1.5;margin:6px 0 12px;color:#596552;">Сонгосон дарааллаар санал болгоно. Үлдсэн зайг тохирох бараагаар автоматаар нөхнө.</p>
+                  <sc-for list="{{ pairRows }}" as="pair" hint-placeholder-count="0">
+                    <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:6px 0;">
+                      <span style="font-size:13px;flex:1;overflow-wrap:anywhere;">{{ pair.label }}</span>
+                      <button type="button" style="padding:10px;border:0;border-radius:8px;background:#f8f8f8;cursor:pointer;" onClick="{{ pair.remove }}">Хасах</button>
+                    </div>
+                  </sc-for>
+                  <select aria-label="Хамт хэрэглэх бүтээгдэхүүн" disabled="{{ pairsFull }}" onChange="{{ addPair }}" style="width:100%;min-width:0;max-width:100%;margin-top:10px;background:#fff;border:1px solid #ccd4dc;padding:10px;border-radius:8px;font-size:14px;">
+                    <option value="">+ Бараа сонгох</option>
+                    <sc-for list="{{ pairChoices }}" as="choice" hint-placeholder-count="0"><option value="{{ choice.value }}" label="{{ choice.label }}">{{ choice.label }}</option></sc-for>
+                  </select>
                 </div>
                 <!-- дэлгэрэнгүй блок эдитор -->
                 <div style="border-top:1px solid #f2f4f9;padding-top:18px;">

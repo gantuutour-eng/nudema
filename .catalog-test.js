@@ -297,3 +297,16 @@ for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) {
     for (const homePriority of [-1,7,1.5,'1']) assert.match(validateProducts([{...saved,homePriority}]),/priority/);
   });
 }
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(file+' product pair editor',async()=>{
+  const env=environment(),admin=component(env,file);
+  admin.reload();
+  admin.setState({pView:'new',editId:null,form:admin.blankForm()});
+  admin.updForm({title:'Pair test',draft:false,price:'5000',stock:'1',desc:'Details',images:['/test.webp']});
+  const fields=()=>env.store.catalog.adminValues(admin);
+  for (const value of ['2','2','3']) fields().addPair({target:{value}});
+  assert.equal(fields().pairCount,2);
+  fields().pairRows[0].remove();
+  await admin.saveProduct();
+  assert.deepEqual(Array.from(env.store.read('products')[0].pairIds),[3]);
+});

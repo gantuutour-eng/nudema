@@ -302,6 +302,7 @@
     ['sku', 'brand', 'manufacturer', 'country', 'unit', 'expiryDate', 'ingredients'].forEach(function (key) { fields[key] = p[key] || ''; });
     fields.brand = productBrand(p);
     fields.homePriority = homePriority(p);
+    fields.pairIds = Array.isArray(p.pairIds) ? p.pairIds.slice(0,4) : [];
     return fields;
   }
   function catalogProductFields(form) {
@@ -309,6 +310,7 @@
     ['sku', 'brand', 'manufacturer', 'country', 'unit', 'expiryDate', 'ingredients', 'productType'].forEach(function (key) { fields[key] = String(form[key] || '').trim(); });
     fields.brand = productBrand(form);
     fields.homePriority = homePriority(form);
+    fields.pairIds = Array.isArray(form.pairIds) ? form.pairIds.slice(0,4) : [];
     fields.specifications = (form.specifications || []).filter(function (s) { return String(s.name || '').trim() && String(s.value || '').trim(); }).map(function (s) { return { name: s.name.trim(), value: s.value.trim() }; });
     return fields;
   }
@@ -352,12 +354,29 @@
   // Shared form bindings keep PC and mobile administration in sync.
   function catalogAdminValues(component) {
     var c = component, tax = normalizeTaxonomy(c.taxonomy()), f = c.form();
+    var candidates = c.products().filter(p => !p.draft && p.id !== c.state.editId);
+    var pairs = (f.pairIds || []).map(id => candidates.find(p => p.id === id)).filter(Boolean);
     function options(values, selected) { return values.map(function (v) { return { value: v, label: v, selected: v === selected ? 'selected' : '' }; }); }
     function start(kind, index) {
       var name = index < 0 ? '' : tax[kind][index];
       c.setState({ taxEdit: kind + ':' + index, taxDraft: name, taxDepartment: tax.categoryDepartments[name] || tax.departments[0] || '', taxError: '', taxConfirm: '' });
     }
     return {
+      pairChoices: candidates.filter(p => !pairs.includes(p)).map(p => ({
+        value: p.id, label: (p.stock > 0 ? '' : '[Дууссан] ') + p.title
+      })),
+      pairRows: pairs.map((p, i) => ({
+        label: (i + 1) + '. ' + p.title,
+        remove: () => c.updForm({ pairIds: pairs.filter(item => item !== p).map(item => item.id) })
+      })),
+      pairCount: pairs.length,
+      pairsFull: pairs.length >= 4,
+      addPair: function (e) {
+        var id = Number(e.target.value);
+        e.target.value = '';
+        if (pairs.length < 4 && candidates.some(p => p.id === id) && !pairs.some(p => p.id === id))
+          c.updForm({ pairIds: pairs.map(p => p.id).concat(id) });
+      },
       homePriorityOptions: [0,1,2,3,4,5,6].map(function (rank) {
         return { value: String(rank), label: rank ? String(rank) : 'Автоматаар', selected: rank === homePriority(f) ? 'selected' : '' };
       }),

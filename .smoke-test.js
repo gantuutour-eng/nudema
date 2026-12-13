@@ -386,8 +386,9 @@ check('pv — онооны мэдээлэлгүй', !('hasPoints' in pv) && !('p
 let pv2 = openProduct('?id=1').renderVals();
 check('өөр id → өөр бараа', pv2.title === 'Гүн чийгшлийн арьс арчилгааны багц', pv2.title);
 check('өөр үнэ', pv2.price === '93,500₮', pv2.price);
-check('холбогдох бараанд өөрөө ороогүй', !pv2.related.some((r) => Number(r.id) === 1));
-check('холбогдох бараа id-тай холбоос', pv2.related[0].href.includes('?id='), pv2.related[0].href);
+const shelves = ctx.window.NudemaStorefront.discover(NudemaStore_read('products'), pv2);
+check('холбогдох бараанд өөрөө ороогүй', Object.values(shelves).flat().every(r => Number(r.id) !== 1));
+check('санал болгох бараа байна', shelves.personal.length > 0);
 
 const soldOut = openProduct('?id=4').renderVals();
 check('дууссан бараа илэрсэн', soldOut.soldOut === true && soldOut.inStock === false, soldOut.stockLabel);

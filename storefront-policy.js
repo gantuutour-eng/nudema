@@ -5,6 +5,68 @@
   const RECEIPT_KEY = 'nudema.checkout.receipt.v2';
   const RECEIPT_TTL = 7 * 24 * 60 * 60 * 1000;
   const inStock = (p) => Number(p && p.stock) > 0;
+  const complements = {
+    cleanser: ['toner','serum','cream','sun'], toner: ['serum','cream'],
+    serum: ['cream','sun'], cream: ['serum','sun','toner'], sun: ['cleanser','cream'],
+    mask: ['toner','cream','serum'], shampoo: ['treatment'], treatment: ['shampoo'],
+    bodyWash: ['lotion'], lotion: ['bodyWash']
+  };
+
+  function routineStep(p) {
+    const title = p.title || '';
+    if (/шампун|shampoo/i.test(title)) return 'shampoo';
+    if (/үс, хуйх|үс арчил|үсний|хуйх/i.test(p.category + ' ' + title))
+      return /зайлдаг|ангижруулагч|маск|treatment|conditioner/i.test(title) ? 'treatment' : '';
+    if (/бие арчил/i.test(p.category)) return /лосьон|тос/i.test(title) ? 'lotion' : /угаагч|шүршүүр/i.test(title) ? 'bodyWash' : '';
+    if (/нарны хамгаал|spf/i.test(title)) return 'sun';
+    if (/цэвэрл|нүүр угаагч|cleanser/i.test(title)) return 'cleanser';
+    if (/тонер|toner/i.test(title)) return 'toner';
+    if (/маск|mask/i.test(title)) return 'mask';
+    if (/крем|тос|cream/i.test(title)) return 'cream';
+    if (/серум|ампул|эссенс|serum|ampoule/i.test(title)) return 'serum';
+    return '';
+  }
+
+  function discover(products, current, {recent=[], cart=[], previous=[], popular=[], random=Math.random} = {}) {
+    const available = new Map(products.filter(p => !p.draft && inStock(p)).map(p => [Number(p.id), p]));
+    available.delete(Number(current.id));
+    cart.forEach(id => available.delete(Number(id)));
+    // Every shelf consumes its choices so no product is shown twice.
+    function take(ids, limit) {
+      const result = [];
+      for (const id of ids) {
+        if (result.length >= limit) break;
+        if (!available.has(Number(id))) continue;
+        result.push(available.get(Number(id)));
+        available.delete(Number(id));
+      }
+      return result;
+    }
+    const history = take(recent, 10);
+    recent.forEach(id => available.delete(Number(id)));
+    const paired = take(current.pairIds || [], 4);
+    const interest = new Set([current, ...history].map(p => p.category));
+    const shown = new Set(previous.map(Number));
+    const pool = Array.from(available.values(), p => ({
+      id: p.id, step: routineStep(p),
+      score: (shown.has(Number(p.id)) ? -8 : 0) + (p.category === current.category ? 2 : 0)
+        + (interest.has(p.category) ? 1 : 0) + random()
+    })).sort((a,b) => b.score - a.score);
+    const steps = complements[routineStep(current)] || [];
+    const matches = pool.filter(p => steps.includes(p.step));
+    const used = new Set(paired.map(routineStep));
+    // Offer different steps first, then alternatives within a step.
+    for (const match of matches) {
+      if (paired.length === 4 || used.has(match.step)) continue;
+      paired.push(...take([match.id], 1));
+      used.add(match.step);
+    }
+    paired.push(...take(matches.map(p => p.id), 4 - paired.length));
+    const trending = take(popular, Math.min(6, Math.floor(available.size / 2)));
+    const personal = take(pool.map(p => p.id), 10);
+    return { paired, personal, trending, recent: history };
+  }
+
 
   function prioritizeStock(products) {
     return products.filter(inStock).concat(products.filter(p => !inStock(p)));
@@ -88,5 +150,5 @@
     }
   }
 
-  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt, receipts, clearReceipt, orderRequestKey };
+  window.NudemaStorefront = { discover, inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt, receipts, clearReceipt, orderRequestKey };
 })(window);
