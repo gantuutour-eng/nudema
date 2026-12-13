@@ -4,6 +4,8 @@
 const fs = require('fs');
 const vm = require('vm');
 
+(async () => {
+
 /* ---- browser stubs ---- */
 const mem = new Map();
 const listeners = {};
@@ -105,13 +107,13 @@ check('orders store-д бичигдсэн', JSON.parse(mem.get('nudema_orders'))
 check('хуучин statuses түлхүүрт ч бичигдсэн', JSON.parse(mem.get('nudema_order_statuses'))[recentNo] === 'shipping');
 
 console.log('\n[5] Шинэ бүтээгдэхүүн бүртгэх');
-admin.setState({ section: 'products', pView: 'new', form: admin.blankForm() });
+admin.setState({ section: 'products', pView: 'new', form: admin.blankForm(), productSaved: false });
 admin.updForm({ title: '', price: '' });
-admin.saveProduct();
+await admin.saveProduct();
 a = admin.renderVals();
 check('хоосон нэрээр хадгалахыг блоклов', a.hasFormError === true, a.formError);
 admin.updForm({ title: 'Тест цэвэрлэгч 300мл', price: '35,000', original: '50,000', stock: '12', category: 'Цэвэрлэгч', badge: 'Шинэ', showOnHome: true });
-admin.saveProduct();
+await admin.saveProduct();
 a = admin.renderVals();
 check('бүтээгдэхүүн нэмэгдсэн (9)', a.productList.length === 9, a.productList.length);
 const added = a.productList[0];
@@ -451,7 +453,7 @@ check('сонголтын нийтэд хүргэлт нэмэгдсэн', opted
 check('сонгосон шошго тусав', opted.optionLabel === 'Бэлэг багц', opted.optionLabel);
 
 console.log('\n[19] Админаас бүртгэсэн бараа дэлгэрэнгүйд тусах');
-admin.setState({ section: 'products', pView: 'new', form: admin.blankForm() });
+admin.setState({ section: 'products', pView: 'new', form: admin.blankForm(), productSaved: false });
 admin.updForm({ title: 'Тест иж бүрдэл', price: '50,000', stock: '10', category: 'Арьс арчилгааны багц' });
 admin.addFormOption();
 admin.updFormOption(0, { label: 'Жижиг', add: '' });
@@ -460,7 +462,7 @@ admin.updFormOption(1, { label: 'Том', add: '15,000' });
 admin.addFormOption();
 admin.updFormOption(2, { label: '', add: '999' }); // нэргүй мөр — хаягдах ёстой
 admin.updForm({ shipping: 'Маргааш хүргэнэ', pointsRate: '5' });
-admin.saveProduct();
+await admin.saveProduct();
 
 const newId = admin.content && NudemaStore_read('products')[0].id;
 const nv = openProduct('?id=' + newId).renderVals();
@@ -473,9 +475,9 @@ check('нэмэлт үнэгүй сонголтод (+) байхгүй', nv.opti
 check('нэмэлт үнэтэй сонголтод (+) орсон', nv.options[1].label === 'Том (+15,000₮)', nv.options[1].label);
 
 // Талбар бөглөөгүй бараа бүртгэвэл дэлгэрэнгүйд гарахгүй
-admin.setState({ pView: 'new', form: admin.blankForm() });
+admin.setState({ pView: 'new', form: admin.blankForm(), productSaved: false });
 admin.updForm({ title: 'Талбаргүй бараа', price: '20,000', stock: '5' });
-admin.saveProduct();
+await admin.saveProduct();
 const bareNew = openProduct('?id=' + NudemaStore_read('products')[0].id).renderVals();
 check('бөглөөгүй бараанд хүргэлт гарахгүй', bareNew.hasShipping === false);
 check('бөглөөгүй бараанд урамшуулал гарахгүй', bareNew.hasPoints === false);
@@ -501,7 +503,7 @@ check('хүргэлт дүүрсэн', ev.f.shipping === 'Үнэгүй хүрг�
 // Засаад хадгалах
 admin.updForm({ title: 'Засварласан багц', price: '100,000', pointsRate: '7' });
 admin.updFormOption(1, { add: '30,000' });
-admin.saveProduct();
+await admin.saveProduct();
 
 const saved = NudemaStore_read('products').find((p) => Number(p.id) === 1);
 check('нэр шинэчлэгдсэн', saved.title === 'Засварласан багц', saved.title);
@@ -622,17 +624,18 @@ admin.addBlock('image');
 admin.updBlock(0, { img: 'data:image/jpeg;base64,AAA' });
 admin.addBlock('image');
 admin.updBlock(1, { img: 'data:image/jpeg;base64,BBB' });
-admin.saveProduct();
+await admin.saveProduct();
 check('store-д хадгалагдсан', NudemaStore_read('products').find((p) => p.id === 1).detailBlocks.length === 2);
 
 const withDetail = openProduct('?id=1').renderVals();
 check('дэлгэрэнгүйд 2 блок', withDetail.detailBlocks.length === 2, withDetail.detailBlocks.length);
 check('дараалал хадгалагдсан', withDetail.detailBlocks[0].img.endsWith('AAA'));
+check('хуучин зураг бүх дэлгэцэд харагдана', !withDetail.detailBlocks[0].hasMobileImg);
 check('hasDetailBlocks үнэн', withDetail.hasDetailBlocks === true && withDetail.noDetailBlocks === false);
 
 admin.openEditProduct(1);
 admin.removeBlock(0);
-admin.saveProduct();
+await admin.saveProduct();
 const after1 = openProduct('?id=1').renderVals();
 check('нэгийг устгав', after1.detailBlocks.length === 1, after1.detailBlocks.length);
 check('үлдсэн нь зөв', after1.detailBlocks[0].img.endsWith('BBB'));
@@ -769,7 +772,7 @@ admin.setState({ section: 'products', pView: 'list', editId: null, q: '' });
 
 admin.openEditProduct(1);
 admin.updForm({ images: ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB', 'data:image/jpeg;base64,CCC'] });
-admin.saveProduct();
+await admin.saveProduct();
 let gSaved = NudemaStore_read('products').find((p) => p.id === 1);
 check('галерей хадгалагдсан', gSaved.images.length === 3, gSaved.images.length);
 check('img нь эхний зурагтай тэнцүү', gSaved.img === 'data:image/jpeg;base64,AAA');
@@ -791,14 +794,14 @@ check('сонголтын хүрээ шилжсэн', g.thumbs[2].style.includes
 admin.openEditProduct(1);
 admin.moveGalleryImage(2, -1); // CCC-г 2 дугаарт
 admin.moveGalleryImage(1, -1); // CCC-г 1 дугаарт
-admin.saveProduct();
+await admin.saveProduct();
 gSaved = NudemaStore_read('products').find((p) => p.id === 1);
 check('дараалал солигдсон', gSaved.images[0].endsWith('CCC'), gSaved.images[0].slice(-3));
 check('нүүр зураг дагаж солигдсон', gSaved.img.endsWith('CCC'));
 
 admin.openEditProduct(1);
 admin.removeGalleryImage(0);
-admin.saveProduct();
+await admin.saveProduct();
 check('нэг зураг устсан', NudemaStore_read('products').find((p) => p.id === 1).images.length === 2);
 
 console.log('\n[26] Дэлгэрэнгүй блок эдитор');
@@ -815,11 +818,11 @@ check('зураг+текст хоёуланг шаардана', bv.blocks[4].ne
 
 // Агуулга бөглөх
 admin.updBlock(0, { text: 'Гарчиг текст', align: 'center' });
-admin.updBlock(2, { img: 'data:image/jpeg;base64,IMG' });
+admin.updBlock(2, { img: 'data:image/jpeg;base64,IMG', mobileImg: 'data:image/jpeg;base64,MOBILE' });
 admin.updBlock(3, { url: 'https://www.youtube.com/watch?v=abcdefghijk' });
 admin.updBlock(4, { img: 'data:image/jpeg;base64,L', text: 'Зүүн зураг' });
 admin.updBlock(6, { img: 'data:image/jpeg;base64,X', img2: 'data:image/jpeg;base64,Y' });
-admin.saveProduct();
+await admin.saveProduct();
 
 const detailProduct = openProduct('?id=1');
 const firstDetails = detailProduct.renderVals();
@@ -827,6 +830,8 @@ check('эхлээд 3 дэлгэрэнгүй блок ачаална', firstDeta
 firstDetails.moreDetails();
 const pv3 = detailProduct.renderVals();
 check('дэлгэрэнгүй блок харагдана', pv3.hasDetailBlocks === true);
+const responsiveDetail = pv3.detailBlocks.find(b => b.isImage);
+check('PC ба гар утасны зураг тусад нь хадгалагдав', responsiveDetail.hasMobileImg && responsiveDetail.img.endsWith('IMG') && responsiveDetail.mobileImg.endsWith('MOBILE'));
 // Хоосон блокууд (5-р textImage) шүүгдэнэ
 check('хоосон блок шүүгдсэн', pv3.detailBlocks.length === 6, pv3.detailBlocks.length + ' блок');
 check('текст голлуулсан', pv3.detailBlocks[0].textStyle.includes('text-align:center'));
@@ -836,14 +841,14 @@ check('зураг 2 блок хоёр зурагтай', pv3.detailBlocks.find((
 // Дараалал солих
 admin.openEditProduct(1);
 admin.moveBlock(0, 1);
-admin.saveProduct();
+await admin.saveProduct();
 const reordered = NudemaStore_read('products').find((p) => p.id === 1).detailBlocks;
 check('блокийн дараалал солигдсон', reordered[1].type === 'text', reordered[0].type + ' → ' + reordered[1].type);
 
 admin.openEditProduct(1);
 const beforeCount = admin.blocks().length;
 admin.removeBlock(0);
-admin.saveProduct();
+await admin.saveProduct();
 check('блок устсан', NudemaStore_read('products').find((p) => p.id === 1).detailBlocks.length === beforeCount - 1);
 
 // Хуучин detailImages-тай нийцэл
@@ -902,7 +907,7 @@ const pidToEdit = firstItem.pid;
 admin.setState({ section: 'products' });
 admin.openEditProduct(pidToEdit);
 admin.updForm({ price: String(srcProduct.price + 10000) });
-admin.saveProduct();
+await admin.saveProduct();
 admin.setState({ section: 'orders', expanded: target.no });
 check('шинэ үнээр дахин тооцоолсон',
   admin.renderVals().od.amount === '₮ ' + (expectTotal + 10000 * firstItem.qty).toLocaleString('en-US'),
@@ -1066,3 +1071,4 @@ const failed = results.filter((r) => !r.ok);
 console.log('\n================================');
 console.log(failed.length ? failed.length + ' FAILED / ' + results.length : 'БҮГД ТЭНЦСЭН — ' + results.length + '/' + results.length);
 process.exit(failed.length ? 1 : 0);
+})().catch(error => { console.error(error); process.exit(1); });

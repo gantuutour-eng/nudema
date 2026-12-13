@@ -46,7 +46,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   }
 </style>
 <script src="/nudema-store.js?v=20261117-r3"></script>
-<link rel="stylesheet" href="/catalog-admin.css?v=20261116-r2">
+<link rel="stylesheet" href="/catalog-admin.css?v=20261213-r1">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
 </helmet>
 
@@ -577,6 +577,17 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
               </div>
             </sc-if>
 
+<sc-if value="{{ bl.hasResponsiveSlot }}" hint-placeholder-val="{{ false }}">
+  <div class="catalog-image-variant">
+    <label>Гар утасны зураг (сонголтоор)
+      <input type="file" accept="image/*" disabled="{{ productSaveDisabled }}" onChange="{{ bl.onMobileImg }}">
+    </label>
+    <sc-if value="{{ bl.hasMobileImg }}" hint-placeholder-val="{{ false }}">
+      <img src="{{ bl.mobileImg }}" alt="Гар утасны зураг" loading="lazy">
+      <button type="button" disabled="{{ productSaveDisabled }}" onClick="{{ bl.removeMobileImg }}">Гар утасны зургийг устгах</button>
+    </sc-if>
+  </div>
+</sc-if>
             <sc-if value="{{ bl.isTwoImages }}" hint-placeholder-val="">
               <div style="position:relative;margin-top:9px;border:1.5px dashed #cdd4e4;border-radius:10px;background:#fff;overflow:hidden;min-height:70px;">
                 <sc-if value="{{ bl.hasImg2 }}" hint-placeholder-val=""><img src="{{ bl.img2 }}" style="display:block;width:100%;"></sc-if>
@@ -611,16 +622,16 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <div style="margin-top:14px;background:#fdeaec;border:1px solid #f6ccd2;color:#d0263a;font-size:12.5px;font-weight:600;line-height:1.55;padding:12px 14px;border-radius:12px;">{{ formError }}</div>
       </sc-if>
       <sc-if value="{{ productSaved }}" hint-placeholder-val="">
-        <div style="margin-top:14px;background:#e4f6ee;border:1px solid #bfe6d3;color:#12934f;font-size:12.5px;font-weight:700;padding:12px 14px;border-radius:12px;">{{ savedLabel }}</div>
+        <div role="status" style="margin-top:14px;background:#e4f6ee;border:1px solid #bfe6d3;color:#12934f;font-size:12.5px;font-weight:700;padding:12px 14px;border-radius:12px;">{{ savedLabel }}</div>
       </sc-if>
 
       <!-- submit -->
       <div style="display:flex;gap:11px;margin-top:16px;">
-        <div onClick="{{ saveProduct }}" style="flex:1;text-align:center;font-size:14px;font-weight:700;color:#fff;background:#00b6d4;border-radius:13px;padding:14px;cursor:pointer;">{{ submitLabel }}</div>
-        <div onClick="{{ goProducts }}" style="flex:1;text-align:center;font-size:14px;font-weight:600;color:#3a4160;background:#fff;border:1px solid #e2e6f0;border-radius:13px;padding:14px;cursor:pointer;">Цуцлах</div>
+        <button type="button" disabled="{{ productSaveDisabled }}" onClick="{{ saveProduct }}" style="border:0;font-family:inherit;flex:1;text-align:center;font-size:14px;font-weight:700;color:#fff;background:#00b6d4;border-radius:13px;padding:14px;cursor:pointer;">{{ submitLabel }}</button>
+        <button type="button" disabled="{{ productSaving }}" onClick="{{ goProducts }}" style="font-family:inherit;flex:1;text-align:center;font-size:14px;font-weight:600;color:#3a4160;background:#fff;border:1px solid #e2e6f0;border-radius:13px;padding:14px;cursor:pointer;">{{ productCloseLabel }}</button>
       </div>
       <sc-if value="{{ isEditing }}" hint-placeholder-val="">
-        <div onClick="{{ deleteProduct }}" style="margin-top:11px;text-align:center;font-size:13px;font-weight:600;color:#ef4457;border:1px solid #f4c9cf;border-radius:13px;padding:13px;cursor:pointer;">{{ deleteLabel }}</div>
+        <button type="button" disabled="{{ productSaving }}" onClick="{{ deleteProduct }}" style="border:0;background:none;font-family:inherit;width:100%;margin-top:11px;text-align:center;font-size:13px;font-weight:600;color:#ef4457;border:1px solid #f4c9cf;border-radius:13px;padding:13px;cursor:pointer;">{{ deleteLabel }}</button>
       </sc-if>
 
     </div>
@@ -1110,6 +1121,7 @@ class Component extends DCLogic {
     return { screen: this.state.screen, pView: this.state.pView, detailNo: this.state.detailNo };
   }
   go(screen, patch) {
+    if (this._productSavePending) return;
     if (!this.adminCan(screen)) return;
     this.setState(Object.assign({
       history: [...this.state.history, this.snap()],
@@ -1117,6 +1129,7 @@ class Component extends DCLogic {
     }, patch || {}));
   }
   goBack() {
+    if (this._productSavePending) return;
     const history = this.state.history;
     if (!history.length) return;
     const prev = history[history.length - 1];
@@ -1435,7 +1448,7 @@ class Component extends DCLogic {
     };
   }
   form() { return this.state.form || this.blankForm(); }
-  updForm(patch) { this.setState({ form: { ...this.form(), ...patch, ...(Object.prototype.hasOwnProperty.call(patch, 'stock') ? { stockEdited: true } : {}) }, productSaved: false, formError: '' }); }
+  updForm(patch) { if (this._productSavePending || this.state.productSaved) return; this.setState({ form: { ...this.form(), ...patch, ...(Object.prototype.hasOwnProperty.call(patch, 'stock') ? { stockEdited: true } : {}) }, productSaved: false, formError: '' }); }
 
   openNewProduct() {
     this.go('products', { pView: 'new', editId: null, form: this.blankForm(), formError: '', productSaved: false, blockPicker: false });
@@ -1446,9 +1459,11 @@ class Component extends DCLogic {
     this.go('products', { pView: 'edit', editId: p.id, form: this.formFromProduct(p), formError: '', productSaved: false, blockPicker: false });
   }
   closeProductForm() {
+    if (this._productSavePending) return;
     this.setState({ pView: 'list', editId: null, form: null, formError: '', productSaved: false, blockPicker: false });
   }
   deleteProduct() {
+    if (this._productSavePending) return;
     const id = this.state.editId;
     if (id == null) return;
     const next = this.products().filter(x => Number(x.id) !== Number(id));
@@ -1530,7 +1545,8 @@ class Component extends DCLogic {
     this.updForm({ options: this.formOptions().filter((_, idx) => idx !== i) });
   }
 
-  saveProduct() {
+  async saveProduct() {
+    if (this._productSavePending || this.state.productSaved) return;
     const f = this.form();
     const catalogError = NudemaStore.catalog.validateProduct(f, this.products(), this.state.editId, this.taxonomy());
     if (catalogError) return this.setState({ formError: catalogError });
@@ -1568,13 +1584,25 @@ class Component extends DCLogic {
       ? list.map(p => Number(p.id) === Number(current.id) ? { ...p, ...fields } : p)
       : [{ id: NudemaStore.nextId(list), rating: '5.0', count: '0', sold: 0, bg: '#f4f5f3', ...fields }, ...list];
 
-    this.setState({ products: next, formError: '' });
-    if (!NudemaStore.write('products', next)) {
-      return this.setState({ products: list, formError: QUOTA_MSG });
+    // The local cache succeeding is not proof that the server accepted the save.
+    this._productSavePending = true;
+    this.setState({ productSaving: true, formError: '' });
+    let ok = false;
+    try {
+      ok = await NudemaStore.saveProductsAsync(next);
+    } catch (error) {
+      this.setState({ formError: String(error && error.message || '') });
+    } finally {
+      this._productSavePending = false;
     }
-    this.flash('productSaved', '_ps', 1600);
-    clearTimeout(this._pv);
-    this._pv = setTimeout(() => this.closeProductForm(), 1200);
+    if (!ok) {
+      return this.setState({
+        productSaving: false,
+        formError: NudemaStore.remoteStatus.error || this.state.formError ||
+          'Хадгалж чадсангүй. Оруулсан мэдээлэл хэвээр байна. Дахин оролдоно уу.',
+      });
+    }
+    this.setState({ products: NudemaStore.read('products'), productSaving: false, productSaved: true });
   }
 
   /* ================================================================= */
@@ -1892,12 +1920,15 @@ class Component extends DCLogic {
       f: form,
       isEditing: state.editId != null,
       formTitle: state.editId != null ? 'Бүтээгдэхүүн засах' : 'Шинэ бүтээгдэхүүн бүртгэх',
-      submitLabel: state.editId != null ? 'Хадгалах' : 'Бүртгэх',
+      productSaving: !!state.productSaving,
+      productSaveDisabled: !!state.productSaving || !!state.productSaved,
+      productCloseLabel: state.productSaved ? 'Жагсаалт руу буцах' : 'Цуцлах',
+      submitLabel: state.productSaving ? 'Хадгалж байна…' : state.editId != null ? 'Хадгалах' : 'Бүртгэх',
       savedLabel: state.editId != null ? '✓ Шинэчлэгдлээ' : '✓ Бүртгэгдлээ',
       deleteLabel: 'Энэ бүтээгдэхүүнийг устгах',
       deleteProduct: () => this.deleteProduct(),
       saveProduct: () => this.saveProduct(),
-      productSaved: !!state.productSaved && !NudemaStore.remoteStatus.enabled,
+      productSaved: !!state.productSaved,
       formError: state.formError || '',
       hasFormError: !!state.formError,
       onFTitle: (e) => this.updForm({ title: e.target.value }),
@@ -1946,6 +1977,11 @@ class Component extends DCLogic {
         onText: (e) => this.updBlock(i, { text: e.target.value }),
         onUrl: (e) => this.updBlock(i, { url: e.target.value }),
         onImg: (e) => this.onBlockImage(i, 'img', e),
+          hasResponsiveSlot: b.type === 'image',
+          mobileImg: b.mobileImg || '',
+          hasMobileImg: !!b.mobileImg,
+          onMobileImg: (e) => this.onBlockImage(i, 'mobileImg', e),
+          removeMobileImg: () => this.updBlock(i, { mobileImg: '' }),
         onImg2: (e) => this.onBlockImage(i, 'img2', e),
         onUp: () => this.moveBlock(i, -1),
         onDown: () => this.moveBlock(i, 1),
