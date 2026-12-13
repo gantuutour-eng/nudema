@@ -369,6 +369,20 @@
     KEYS[name] = 'nudema_admin_cache_' + name;
   });
 
+  // Never leave order/customer records on disk on deployed pages.
+  var privateCache = {};
+  var privateName = function (name) { return canFetchRemote && (name === 'orders' || name === 'statuses'); };
+  var getCached = function (name) { return privateName(name) ? (privateCache[name] ?? null) : localStorage.getItem(KEYS[name]); };
+  var setCached = function (name, value) {
+    if (privateName(name)) privateCache[name] = value; else localStorage.setItem(KEYS[name], value);
+  };
+  var removeCached = function (name) {
+    if (privateName(name)) delete privateCache[name]; else localStorage.removeItem(KEYS[name]);
+  };
+  if (canFetchRemote) ['nudema_orders', 'nudema_order_statuses', 'nudema_admin_cache_orders', 'nudema_admin_cache_statuses'].forEach(function (key) {
+    try { localStorage.removeItem(key); } catch (ignore) {}
+  });
+
   // Хуучин demo нэвтрэлтийн нууц үгийг deployed admin хөтчөөс цэвэрлэнэ.
   if (canFetchRemote && isAdminPage) {
     try { localStorage.removeItem('nudema_admin'); } catch (e) {}
@@ -380,7 +394,7 @@
     // Admin нь D1 баталгаажихаас өмнө хуучин localStorage cache-ийг огт үзүүлэхгүй.
     if (canFetchRemote && isAdminPage && !remoteStatus.ready) return name === 'taxonomy' ? normalizeTaxonomy(clone(def)) : clone(def);
     try {
-      var raw = localStorage.getItem(key);
+      var raw = getCached(name);
       if (!raw) return name === 'taxonomy' ? normalizeTaxonomy(clone(def)) : clone(def);
       var parsed = JSON.parse(raw);
       if (parsed === null || parsed === undefined) return name === 'taxonomy' ? normalizeTaxonomy(clone(def)) : clone(def);
@@ -404,7 +418,7 @@
     var before = name === 'products' ? stockBefore(read('products')) : null;
     var ok = true;
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      setCached(name, JSON.stringify(value));
     } catch (e) {
       ok = false;
     }
@@ -484,8 +498,8 @@
       var next;
       try { next = JSON.stringify(value); } catch (e) { return; }
       try {
-        if (localStorage.getItem(key) === next) return;
-        localStorage.setItem(key, next);
+        if (getCached(name) === next) return;
+        setCached(name, next);
         window.dispatchEvent(new CustomEvent('nudema:change', {
           detail: { name: name, key: key, ok: true, remote: true },
         }));
@@ -568,11 +582,11 @@
     var values = names.map(function (name) { return valuesByName[name]; });
     var previous;
     try {
-      previous = names.map(function (name) { return localStorage.getItem(KEYS[name]); });
-      names.forEach(function (name, i) { localStorage.setItem(KEYS[name], JSON.stringify(values[i])); });
+      previous = names.map(function (name) { return getCached(name); });
+      names.forEach(function (name, i) { setCached(name, JSON.stringify(values[i])); });
     } catch (cause) {
       if (previous) names.forEach(function (name, i) {
-        try { if (previous[i] === null) localStorage.removeItem(KEYS[name]); else localStorage.setItem(KEYS[name], previous[i]); } catch (ignore) {}
+        try { if (previous[i] === null) removeCached(name); else setCached(name, previous[i]); } catch (ignore) {}
       });
       return false;
     }
@@ -680,9 +694,15 @@
       total: delivery.total, status: 'pending',
     };
     var orders = read('orders');
-    orders.unshift(order);
+    // Local demo data remains usable without putting typed customer details on disk.
+    var summary = {
+      no: order.no, date: order.date, hour: order.hour, minute: order.minute,
+      method: order.method, items: order.items, subtotal: order.subtotal,
+      shipping: order.shipping, total: order.total, status: order.status,
+    };
+    orders.unshift(summary);
     write('orders', orders);
-    return order;
+    return summary;
   };
 
   var createOrder = function (payload) {
@@ -692,17 +712,11 @@
       headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(payload || {}),
     }).then(function (body) {
-      var order = body.order;
-      if (order) {
-        try {
-          var orders = read('orders');
-          orders = orders.filter(function (item) { return item.no !== order.no; });
-          orders.unshift(order);
-          localStorage.setItem(KEYS.orders, JSON.stringify(orders));
-        } catch (e) {}
-      }
-      emitRemote('orders', true, '');
-      return order;
+      if (body.order) emitRemote('orders', true, '');
+      return body.order ? Object.assign({}, body.order, {
+        member: body.member === true,
+        receiptToken: body.receiptToken || '',
+      }) : null;
     });
   };
 

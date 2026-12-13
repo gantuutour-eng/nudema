@@ -6,6 +6,7 @@ function harness() {
   let now = 500000000;
   let memory = new Map();
   const window = {
+    crypto,
     sessionStorage: {
       getItem: key => memory.get(key),
       setItem: (key, value) => memory.set(key, value),
@@ -17,10 +18,11 @@ function harness() {
   };
   const ctx = vm.createContext({
     window, URLSearchParams, Date: { now: () => now }, setTimeout, clearTimeout,
+    fetch: async () => ({ ok: true, json: async () => ({ order: { no: 'NDM-TEST-84A6', status: 'pending' } }) }),
     NudemaStore: {
       money: n => String(n), read: key => key === 'settings' ? { bankAccounts: [{ bank: 'test bank', number: 'test' }] } : [],
       subscribe: () => () => {}, delivery: () => ({ shipping: 0, total: 0 }),
-      createOrder: () => Promise.resolve({ no: 'NDM-TEST-84A6', subtotal: 15000, shipping: 5000, total: 20000 }),
+      createOrder: () => Promise.resolve({ no: 'NDM-TEST-84A6', subtotal: 15000, shipping: 5000, total: 20000, receiptToken: '1'.repeat(64) }),
     },
     NudemaCart: { details: () => [], clear() {} },
   });
@@ -66,7 +68,7 @@ test('receipt persists only payment summary, expires and stops on invalid amount
   assert.equal(policy.saveReceipt(original).total, 20000);
   assert.doesNotMatch([...memory.values()].join(''), /phone|address|01234|DO NOT CACHE/);
   assert.equal(policy.readReceipt().no, original.no);
-  age(24 * 60 * 60 * 1000);
+  age(7 * 24 * 60 * 60 * 1000);
   assert.equal(policy.readReceipt(), null);
   assert.equal(memory.size, 0);
 });
@@ -80,6 +82,7 @@ test('mocked order completion and same-tab refresh retain server amount and exac
   assert.equal(window.location.hash, '#receipt');
   const refreshed = newCheckout();
   refreshed.componentDidMount();
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(refreshed.state.restoredReceipt, true);
   assert.equal(refreshed.renderVals().total, '20000₮');
   let copied = '';

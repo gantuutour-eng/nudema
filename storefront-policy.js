@@ -2,8 +2,8 @@
 (function (window) {
   'use strict';
 
-  const RECEIPT_KEY = 'nudema.checkout.receipt.v1';
-  const RECEIPT_TTL = 24 * 60 * 60 * 1000;
+  const RECEIPT_KEY = 'nudema.checkout.receipt.v2';
+  const RECEIPT_TTL = 7 * 24 * 60 * 60 * 1000;
   const inStock = (p) => Number(p && p.stock) > 0;
 
   function prioritizeStock(products) {
@@ -41,7 +41,9 @@
     if (!Number.isFinite(receipt.savedAt) || receipt.savedAt > now || now - receipt.savedAt >= RECEIPT_TTL) return null;
     const amounts = [receipt.subtotal, receipt.shipping, receipt.total];
     if (!amounts.every(value => Number.isSafeInteger(value) && value >= 0) || amounts[0] + amounts[1] !== amounts[2]) return null;
-    return { no: receipt.no, subtotal: amounts[0], shipping: amounts[1], total: amounts[2], savedAt: receipt.savedAt };
+    const guestToken = receipt.member === true ? '' : String(receipt.guestToken || '');
+    if (guestToken && !/^[0-9a-f]{64}$/.test(guestToken)) return null;
+    return { no: receipt.no, subtotal: amounts[0], shipping: amounts[1], total: amounts[2], savedAt: receipt.savedAt, member: receipt.member === true, guestToken };
   }
 
   function saveReceipt(receipt) {
@@ -63,5 +65,21 @@
     }
   }
 
-  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt };
+  function clearReceipt() {
+    try {
+      window.sessionStorage.removeItem(RECEIPT_KEY);
+      window.sessionStorage.removeItem('nudema.checkout.receipt.v1');
+    } catch (cause) {}
+  }
+
+  function orderRequestKey() {
+    try {
+      const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+      return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    } catch (cause) {
+      return '';
+    }
+  }
+
+  window.NudemaStorefront = { inStock, prioritizeStock, recommend, reviewSummary, reviewsFor, saveReceipt, readReceipt, clearReceipt, orderRequestKey };
 })(window);

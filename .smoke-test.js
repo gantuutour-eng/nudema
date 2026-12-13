@@ -762,14 +762,14 @@ check('무료배송 босго 0이면 배송비 항상 적용', noThresholdDeli
 
 // Захиалга үүссэний дараа сагс цэвэрлэгдсэн ч шилжүүлэх дүн хадгалагдана.
 const completedCheckout = openCheckout();
-completedCheckout.setState({ done: true, orderSubtotal: 120456, orderShipping: 3000, orderTotal: 123456, orderNo: 'NDM-TEST-TOTAL' });
+completedCheckout.setState({ done: true, orderMember: true, orderSubtotal: 120456, orderShipping: 3000, orderTotal: 123456, orderNo: 'NDM-TEST-TOTAL' });
 vm.runInContext('var NudemaCart = { details: function () { return []; } }; window.NudemaCart = NudemaCart;', ctx);
 let copiedCompletedAmount = '';
 completedCheckout.copy = (text) => { copiedCompletedAmount = String(text); };
 const completedVals = completedCheckout.renderVals();
 check('сагс цэвэрлэгдсэн ч шилжүүлэх дүн хадгалагдсан', completedVals.total === '123,456₮', completedVals.total);
 check('완료화면에 상품금액과 배송비가 보존됨', completedVals.completedSubtotalLabel === '120,456₮' && completedVals.completedShippingLabel === '3,000₮', completedVals.completedSubtotalLabel + ' / ' + completedVals.completedShippingLabel);
-check('зочны захиалга харах холбоос захиалгын дугаартай', completedVals.orderHref === 'Nudema%20Account.dc.html?order=NDM-TEST-TOTAL', completedVals.orderHref);
+check('гишүүний захиалга харах холбоос захиалгын дугаартай', completedVals.orderHref === '/account?order=NDM-TEST-TOTAL', completedVals.orderHref);
 completedVals.copyAmount();
 check('хадгалагдсан шилжүүлэх дүн хуулагдсан', copiedCompletedAmount === '123456', copiedCompletedAmount);
 vm.runInContext('NudemaCart = undefined; delete window.NudemaCart;', ctx);
@@ -950,7 +950,7 @@ check('HttpOnly гарын үсэгтэй cookie ашиглана',
   adminAuthSource.includes('HttpOnly; SameSite=Lax') && adminAuthSource.includes('admin_sessions'));
 check('admin store key устсан', !Object.prototype.hasOwnProperty.call(win.NudemaStore.KEYS, 'admin'));
 check('зочны захиалга login-гүй харагдана',
-  accountSource.includes('guestOrderSection') && accountSource.includes('localGuestOrder') && accountSource.includes("new URLSearchParams(location.search).get('order')"));
+  accountSource.includes('guestOrderSection') && accountSource.includes('/api/orders/receipt') && accountSource.includes('receipt.guestToken') && !accountSource.includes('localGuestOrder'));
 check('сагсанд бараа, хүргэлт, нийт тусдаа тооцогдоно',
   cartSource.includes('id="subtotal"') && cartSource.includes('id="shipping"') && cartSource.includes('NudemaStore.delivery(goods,settings)'));
 check('상품 상세에서 선물하기 버튼과 모달 제거됨',

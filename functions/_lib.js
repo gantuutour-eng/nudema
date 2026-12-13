@@ -73,6 +73,14 @@ export async function ensureSchema(db) {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_user_orders_user ON user_orders(user_id)'),
+    db.prepare(`CREATE TABLE IF NOT EXISTS order_requests (
+      request_hash TEXT PRIMARY KEY,
+      order_no TEXT NOT NULL UNIQUE,
+      user_id TEXT,
+      body_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      FOREIGN KEY (order_no) REFERENCES orders(order_no) ON DELETE CASCADE
+    )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS oauth_identities (
       provider TEXT NOT NULL,
       provider_user_id TEXT NOT NULL,
