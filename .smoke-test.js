@@ -35,6 +35,7 @@ ctx.globalThis = ctx;
 
 vm.runInContext(fs.readFileSync('nudema-store.js', 'utf8'), ctx);
 vm.runInContext(fs.readFileSync('storefront-policy.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('admin-order-policy.js', 'utf8'), ctx);
 
 /* ---- DCLogic stub ---- */
 vm.runInContext(`
@@ -465,8 +466,11 @@ admin.updFormOption(0, { label: 'Жижиг', add: '' });
 admin.addFormOption();
 admin.updFormOption(1, { label: 'Том', add: '15,000' });
 admin.addFormOption();
-admin.updFormOption(2, { label: '', add: '999' }); // нэргүй мөр — хаягдах ёстой
+admin.updFormOption(2, { label: '', add: '999' }); // Нэргүй нэмэлт үнэтэй сонголтыг хадгалахгүй.
 admin.updForm({ shipping: 'Маргааш хүргэнэ', pointsRate: '5' });
+await admin.saveProduct();
+check('нэргүй нэмэлт үнэтэй сонголтыг блоклов', admin.renderVals().hasFormError === true);
+admin.removeFormOption(2);
 await admin.saveProduct();
 
 const newId = admin.content && NudemaStore_read('products')[0].id;
@@ -475,7 +479,7 @@ check('шинэ бараа дэлгэрэнгүйд нээгдэв', nv.title ==
 check('оруулсан хүргэлт гарсан', nv.shippingLine === 'Маргааш хүргэнэ', nv.shippingLine);
 check('оруулсан урамшуулал 5%', nv.hasPoints && nv.pointsRate === '5%', nv.points + ' / ' + nv.pointsRate);
 check('урамшуулал 5%-аар тооцоологдсон', nv.points === '2,500', nv.points);
-check('нэргүй сонголт хаягдсан', nv.options.length === 2, nv.options.length + ' сонголт');
+check('залруулсны дараа хоёр сонголт хадгалагдсан', nv.options.length === 2, nv.options.length + ' сонголт');
 check('нэмэлт үнэгүй сонголтод (+) байхгүй', nv.options[0].label === 'Жижиг', nv.options[0].label);
 check('нэмэлт үнэтэй сонголтод (+) орсон', nv.options[1].label === 'Том (+15,000₮)', nv.options[1].label);
 
@@ -647,7 +651,7 @@ check('үлдсэн нь зөв', after1.detailBlocks[0].img.endsWith('BBB'));
 
 admin.openEditProduct(1);
 admin.onProductImage({ target: { files: [], value: '' } });
-check('файлгүй үед алдаа', admin.renderVals().hasFormError === true, admin.renderVals().formError);
+check('файл сонгохоо болиход алдаа гарахгүй', admin.renderVals().hasFormError === false && admin.renderVals().hasImageUploadError === false);
 
 console.log('\n[23] prompt/confirm-гүй болсон эсэх');
 const adminSrc = fs.readFileSync('Nudema Admin.dc.html', 'utf8');
@@ -1010,10 +1014,11 @@ check('нүүр хуудсанд устгагдсан нь алга', !hRev.revi
 
 console.log('\n[30] Самбар / статистик / хэрэглэгчид — захиалгаас тооцоолсон');
 ['nudema_orders', 'nudema_products', 'nudema_order_statuses'].forEach((k) => mem.delete(k));
-const runtimeNow = new Date();
-const runtimeToday = [runtimeNow.getFullYear(), String(runtimeNow.getMonth() + 1).padStart(2, '0'), String(runtimeNow.getDate()).padStart(2, '0')].join('-');
+const orderPolicy = win.NudemaAdminOrderPolicy;
+const runtimeToday = orderPolicy.reportingCalendar().date;
 const runtimeOrders = NudemaStore_read('orders');
 runtimeOrders[0] = { ...runtimeOrders[0], date: runtimeToday, status: 'pending' };
+runtimeOrders[1] = { ...runtimeOrders[1], date: runtimeToday, status: 'paid' };
 vm.runInContext('window.NudemaStore.write("orders", ' + JSON.stringify(runtimeOrders) + ')', ctx);
 admin.reload();
 admin.setState({ section: 'dashboard', q: '', ofilter: 'all', expanded: '' });
@@ -1022,10 +1027,10 @@ const ords = NudemaStore_read('orders');
 const prods = NudemaStore_read('products');
 const priceOf = (pid) => (prods.find((p) => Number(p.id) === Number(pid)) || {}).price || 0;
 const totalOf = (o) => (o.items || []).reduce((a, it) => a + priceOf(it.pid) * it.qty, 0);
-const notCancelled = ords.filter((o) => o.status !== 'cancel');
+const paidInSmoke = ords.filter((o) => orderPolicy.isPaid(o.status));
 
 let dv = admin.renderVals();
-const expectToday = notCancelled.filter((o) => o.date === runtimeToday).reduce((a, o) => a + totalOf(o), 0);
+const expectToday = paidInSmoke.filter((o) => o.date === runtimeToday).reduce((a, o) => a + totalOf(o), 0);
 check('өнөөдрийн орлого тооцоологдсон', dv.kpis[0].value === '₮ ' + expectToday.toLocaleString('en-US'), dv.kpis[0].value);
 check('KPI 4 ширхэг', dv.kpis.length === 4);
 check('хэрэглэгчийн тоо жинхэнэ', dv.kpis[2].value === String(new Set(ords.map((o) => o.customer)).size), dv.kpis[2].value);
@@ -1043,7 +1048,7 @@ dv = admin.renderVals();
 check('хэрэглэгч захиалгаас гарсан', dv.customers.length === new Set(ords.map((o) => o.customer)).size, dv.customers.length);
 check('зарцуулалтаар эрэмбэлсэн', dv.customers[0].tier === 'GOLD', dv.customers[0].tier + ' ' + dv.customers[0].spent);
 const topCustomer = dv.customers[0];
-const expectSpent = notCancelled.filter((o) => o.customer === topCustomer.name).reduce((a, o) => a + totalOf(o), 0);
+const expectSpent = paidInSmoke.filter((o) => o.customer === topCustomer.name).reduce((a, o) => a + totalOf(o), 0);
 check('зарцуулалт зөв нийлбэр', topCustomer.spent === '₮ ' + expectSpent.toLocaleString('en-US'), topCustomer.spent);
 check('захиалгын тоо зөв', topCustomer.orders === ords.filter((o) => o.customer === topCustomer.name).length);
 
@@ -1057,7 +1062,7 @@ check('ангиллын хувь ~100', pctSum >= 97 && pctSum <= 103, pctSum + 
 
 // Төлөв солиход үзүүлэлт дагах ёстой
 admin.setState({ section: 'dashboard' });
-const todayOrder = admin.renderVals().ordersFull.find((o) => o.rawDate === runtimeToday && o.key !== 'cancel');
+const todayOrder = admin.renderVals().ordersFull.find((o) => o.rawDate === runtimeToday && orderPolicy.isPaid(o.key));
 const beforeRevenue = admin.renderVals().kpis[0].value;
 admin.setStatus(todayOrder.no, 'cancel');
 const afterRevenue = admin.renderVals().kpis[0].value;
@@ -1068,7 +1073,7 @@ const bell = admin.renderVals();
 check('хонхны тоо = pending', bell.pendingCount === String(bell.ordersFull.filter((o) => o.key === 'pending').length), bell.pendingCount);
 bell.goPending();
 const belled = admin.renderVals();
-check('хонх дарахад pending шүүлтүүр', belled.isOrders === true && belled.ordersFull.every((o) => o.key === 'pending' || o.key === 'paid'));
+check('хонх дарахад pending шүүлтүүр', belled.isOrders === true && belled.ordersFull.every((o) => o.key === 'pending'));
 
 mob.componentWillUnmount(); // interval-ыг зогсоож node-г гаргана
 
