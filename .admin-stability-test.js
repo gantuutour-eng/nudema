@@ -159,3 +159,79 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     assert.equal(admin.state.productSaved, true);
   });
 }
+
+for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
+  function uploadEditor() {
+    let calls = 0;
+    let settle;
+    const { admin } = component(file, {
+      catalog: { validateProduct: () => '', productFields: () => ({}) },
+      nextId: () => 41,
+      saveProductsAsync: async () => { calls++; return true; },
+    });
+    admin.taxonomy = () => ({});
+    Object.assign(admin.state, { pView: 'new', editId: null, productSaved: false });
+    admin.state.form = {
+      title: 'Product', price: '110,000', stock: '0', desc: '', detailBlocks: [
+        { id: 1, type: 'image', img: '/desktop.webp', mobileImg: '/old-mobile.webp' },
+        { id: 2, type: 'image', img: '/another-desktop.webp' },
+      ],
+    };
+    admin.readImageFile = (_file, cb) => { settle = cb; };
+    const change = () => ({ target: { files: [{ name: 'detail.webp' }], value: 'detail.webp' } });
+    return { admin, change, settle: (...x) => settle(...x), calls: () => calls };
+  }
+  test(file + ': save waits for the selected image, and moving a block preserves the upload target', async () => {
+    const { admin, change, settle, calls } = uploadEditor();
+    const event = change();
+    admin.onBlockImage(0, 'mobileImg', event);
+    assert.equal(event.target.value, '');
+    assert.equal(admin.state.productUploading, true);
+    await admin.saveProduct();
+    assert.equal(calls(), 0);
+    // Structural removal would reuse numeric block IDs; it is intentionally blocked.
+    admin.removeBlock(0);
+    assert.equal(admin.blocks().length, 2);
+    admin.moveBlock(0, 1);
+    settle(null, '/new-mobile.webp');
+    assert.equal(admin.state.productUploading, false);
+    assert.equal(admin.blocks()[0].id, 2);
+    assert.equal(admin.blocks()[0].mobileImg, undefined);
+    assert.equal(admin.blocks()[1].mobileImg, '/new-mobile.webp');
+    await admin.saveProduct();
+    assert.equal(calls(), 1);
+  });
+  test(file + ': a rejected image keeps the previous image and blocks save until retried or dismissed', async () => {
+    const { admin, change, settle, calls } = uploadEditor();
+    admin.onBlockImage(0, 'mobileImg', change());
+    settle('Upload rejected');
+    assert.match(admin.state.imageUploadError, /Upload rejected/);
+    assert.equal(admin.state.productUploading, false);
+    assert.equal(admin.blocks()[0].mobileImg, '/old-mobile.webp');
+    await admin.saveProduct();
+    assert.equal(calls(), 0);
+    admin.onBlockImage(0, 'mobileImg', change());
+    settle(null, '/retry.webp');
+    assert.equal(admin.state.imageUploadError, '');
+    assert.equal(admin.blocks()[0].mobileImg, '/retry.webp');
+    await admin.saveProduct();
+    assert.equal(calls(), 1);
+  });
+  test(file + ': localized integers are accepted but invalid prices, inventory and mobile-only images are rejected', async () => {
+    const { admin, calls } = uploadEditor();
+    const form = admin.state.form;
+    assert.equal(admin.productNumberError(form, false), '');
+    assert.equal(admin.productNumberError({ ...form, price: '110 000' }, false), '');
+    for (const price of ['-5000', '1.5', '1e3', '55000₮', '12,34', '999999999999999999']) {
+      assert.ok(admin.productNumberError({ ...form, price }, false), price);
+    }
+    assert.ok(admin.productNumberError({ ...form, stock: '-2' }, false));
+    assert.ok(admin.productNumberError({ ...form, pointsRate: '101' }, false));
+    assert.ok(admin.productNumberError({ ...form, options: [{ label: '', add: '5000' }] }, false));
+    assert.equal(admin.productNumberError({ ...form, stock: '' }, true), '');
+    admin.state.form = { ...form, detailBlocks: [{ type: 'image', img: '', mobileImg: '/mobile.webp' }] };
+    await admin.saveProduct();
+    assert.equal(calls(), 0);
+    assert.match(admin.state.formError, /Блок 1/);
+  });
+}
