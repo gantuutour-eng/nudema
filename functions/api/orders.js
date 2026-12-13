@@ -54,7 +54,9 @@ export async function onRequestPost(context) {
     let subtotal = 0;
     for (const requested of items) {
       if (!requested || typeof requested !== 'object') return error('Барааны мэдээлэл буруу байна.');
-      const product = products.find((item) => Number(item.id) === Number(requested.id));
+      const id = Number(requested.id);
+      if (!Number.isSafeInteger(id) || id < 1) return error('Барааны дугаар буруу байна.');
+      const product = products.find((item) => Number(item.id) === id);
       const qty = Number(requested.qty ?? 1);
       if (!Number.isSafeInteger(qty) || qty < 1 || qty > 99) return error('Барааны тоо ширхэг буруу байна.');
       if (!product) return error(`Unknown product: ${requested.id}`);
@@ -62,10 +64,19 @@ export async function onRequestPost(context) {
       if (Number(product.stock) < combinedQty) return (await retry()) || error(`Not enough stock: ${product.title}`);
       quantities.set(Number(product.id), combinedQty);
       const options = Array.isArray(product.options) ? product.options.filter((option) => option && option.label) : [];
-      const optionIndex = Math.min(Math.max(0, Math.floor(Number(requested.optionIndex) || 0)), Math.max(0, options.length - 1));
+      const optionIndex = Number(requested.optionIndex ?? 0);
+      if (!Number.isSafeInteger(optionIndex) || optionIndex < 0 || optionIndex > Math.max(0, options.length - 1)) {
+        return error('Барааны сонголт өөрчлөгдсөн. Сагсаа шинэчилнэ үү.');
+      }
       const option = options[optionIndex] || null;
-      const unit = (Number(product.price) || 0) + (option ? Number(option.add) || 0 : 0);
+      const basePrice = Number(product.price);
+      const add = option ? Number(option.add ?? 0) : 0;
+      const unit = basePrice + add;
+      if (!Number.isSafeInteger(basePrice) || !Number.isSafeInteger(add) || !Number.isSafeInteger(unit) || unit < 0) {
+        return error('Барааны үнийн мэдээллийг дахин шалгана уу.', 409);
+      }
       subtotal += unit * qty;
+      if (!Number.isSafeInteger(subtotal)) return error('Захиалгын дүнг тооцох боломжгүй байна.');
       normalizedItems.push({ pid: Number(product.id), qty, optionIndex, unit, title: product.title });
     }
 
@@ -86,6 +97,7 @@ export async function onRequestPost(context) {
     const shippingFee = Math.max(0, Number(String(settings.shippingFee || '').replace(/[^\d]/g, '')) || 0);
     const freeThreshold = Math.max(0, Number(String(settings.freeThreshold || '').replace(/[^\d]/g, '')) || 0);
     const shipping = shippingFee > 0 && !(freeThreshold > 0 && subtotal >= freeThreshold) ? shippingFee : 0;
+    if (!Number.isSafeInteger(shipping) || !Number.isSafeInteger(subtotal + shipping)) return error('Захиалгын дүнг тооцох боломжгүй байна.');
     const now = new Date();
     const order = {
       no: makeOrderNo(),

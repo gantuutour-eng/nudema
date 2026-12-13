@@ -84,3 +84,16 @@ test('members must own a receipt, paid status drives spend and points, and guest
   assert.equal(cancelled.stats.spent,0);
   f.db.sqlite.close();
 });
+
+test('malformed quantities and option indices never change stock or create an order', async () => {
+  const f=await fixture(), key='4'.repeat(64);
+  for (const item of [{id:1,qty:1.5},{id:1,qty:2,optionIndex:0.1},{id:1,qty:1,optionIndex:1},{id:1,qty:-1}]) {
+    assert.equal((await f.order({...payload(key),items:[item]})).status,400);
+  }
+  assert.equal(f.db.sqlite.prepare('SELECT COUNT(*) AS n FROM orders').get().n,0);
+  assert.equal(JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='products'").get().value)[0].stock,3);
+  const response=await f.order({...payload(key),items:[{id:1,qty:2,optionIndex:0}]});
+  assert.equal(response.status,201);
+  assert.equal((await response.json()).order.total,143000);
+  f.db.sqlite.close();
+});

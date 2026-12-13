@@ -117,7 +117,7 @@
     NudemaAuth.api(target).then(data => { if (seq === activeLoad) showProfile(data); }).catch(cause => {
       if (seq !== activeLoad) return;
       showLogin();
-      if (cause.status === 401 && requestedOrder) return NudemaAuth.showMessage(error, 'Захиалгаа харахын тулд нэвтэрнэ үү.');
+      if (cause.status === 401 && requestedOrder) return NudemaAuth.showMessage(error, 'Гишүүний захиалгаа харахын тулд нэвтэрнэ үү. Өмнө нь нэвтрэхгүй хийсэн захиалгыг дугаараар нь онлайн харах боломжгүй; хэрэглэгчийн төвд захиалгын дугаараа мэдэгдэнэ үү.');
       if (cause.status === 401) return;
       const local = typeof NudemaStore !== 'undefined' && NudemaStore.localPreview;
       NudemaAuth.showMessage(error, local && cause.status === 404
