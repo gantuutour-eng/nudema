@@ -1,3 +1,4 @@
+import { productPreview } from './_share.js';
 import { requestsReactUi, serveReactUi } from './_react-ui.js';
 
 const PAGE_ASSETS = {
@@ -108,7 +109,8 @@ async function handleRequest(context) {
   if (destination) return legacyRedirect(context.request, destination);
   if (requestsReactUi(context.request)) return serveReactUi(context);
   if (!PAGE_ASSETS[page]) return context.next();
-  return servePage(context, page);
+  const response = await servePage(context, page);
+  return page === 'product' ? productPreview(context, response) : response;
 }
 
 export function onRequestGet(context) {
