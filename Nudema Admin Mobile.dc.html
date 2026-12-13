@@ -46,7 +46,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   }
 </style>
 <script src="/nudema-store.js?v=20261117-r3"></script>
-<link rel="stylesheet" href="/catalog-admin.css?v=20261213-r1">
+<link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
 </helmet>
 
@@ -435,7 +435,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <sc-if value="{{ canAddGallery }}" hint-placeholder-val="{{ true }}">
           <div style="position:relative;margin-top:12px;border:1.5px dashed #cdd4e4;border-radius:12px;padding:20px;text-align:center;">
             <span style="font-size:13px;font-weight:600;color:#00b6d4;pointer-events:none;">+ Гол зураг нэмэх</span>
-            <input type="file" accept="image/*" onChange="{{ onProductImage }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+            <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ onProductImage }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
           </div>
         </sc-if>
       </div>
@@ -470,16 +470,16 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px;">
           <div>
             <div style="font-size:12px;font-weight:600;color:#3a4160;margin-bottom:6px;">Зарах үнэ (₮) *</div>
-            <input value="{{ f.price }}" onInput="{{ onFPrice }}" placeholder="93,500" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+            <input value="{{ f.price }}" inputmode="numeric" onInput="{{ onFPrice }}" placeholder="93,500" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
           </div>
           <div>
             <div style="font-size:12px;font-weight:600;color:#3a4160;margin-bottom:6px;">Хямдралын өмнөх үнэ</div>
-            <input value="{{ f.original }}" onInput="{{ onFOriginal }}" placeholder="135,000" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+            <input value="{{ f.original }}" inputmode="numeric" onInput="{{ onFOriginal }}" placeholder="135,000" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
           </div>
         </div>
         <div style="margin-top:14px;">
           <div style="font-size:12px;font-weight:600;color:#3a4160;margin-bottom:6px;">Нөөц (борлуулах нэгж) *</div>
-          <input value="{{ f.stock }}" onInput="{{ onFStock }}" placeholder="142" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+          <input value="{{ f.stock }}" inputmode="numeric" onInput="{{ onFStock }}" placeholder="142" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
         </div>
 
         <div style="margin-top:14px;">
@@ -510,7 +510,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
           </div>
           <div>
             <div style="font-size:12px;font-weight:600;color:#3a4160;margin-bottom:6px;">Урамшууллын хувь (%)</div>
-            <input value="{{ f.pointsRate }}" onInput="{{ onFPointsRate }}" placeholder="2" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
+            <input value="{{ f.pointsRate }}" inputmode="numeric" onInput="{{ onFPointsRate }}" placeholder="2" style="width:100%;font-size:13px;color:#263238;border:1px solid #dfe3ee;border-radius:11px;padding:12px 14px;" />
           </div>
         </div>
       </div>
@@ -570,21 +570,32 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
             </sc-if>
 
             <sc-if value="{{ bl.needsImage }}" hint-placeholder-val="">
+            <sc-if value="{{ bl.hasResponsiveSlot }}" hint-placeholder-val="{{ false }}"><p class="catalog-editor-caption">Компьютерийн дэлгэрэнгүй зураг</p></sc-if>
               <div style="position:relative;margin-top:10px;border:1.5px dashed #cdd4e4;border-radius:10px;background:#fff;overflow:hidden;min-height:70px;">
-                <sc-if value="{{ bl.hasImg }}" hint-placeholder-val=""><img src="{{ bl.img }}" style="display:block;width:100%;"></sc-if>
+                <sc-if value="{{ bl.hasImg }}" hint-placeholder-val=""><img src="{{ bl.img }}" alt="Үндсэн дэлгэрэнгүй зураг" class="catalog-editor-thumbnail"></sc-if>
                 <sc-if value="{{ bl.noImg }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center;height:70px;font-size:12.5px;font-weight:600;color:#00b6d4;pointer-events:none;">+ Зураг оруулах</span></sc-if>
-                <input type="file" accept="image/*" onChange="{{ bl.onImg }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+                <input type="file" aria-label="Үндсэн дэлгэрэнгүй зураг" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onImg }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
               </div>
             </sc-if>
 
 <sc-if value="{{ bl.hasResponsiveSlot }}" hint-placeholder-val="{{ false }}">
   <div class="catalog-image-variant">
     <label>Гар утасны зураг (сонголтоор)
-      <input type="file" accept="image/*" disabled="{{ productSaveDisabled }}" onChange="{{ bl.onMobileImg }}">
+      <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onMobileImg }}">
     </label>
+    <p class="catalog-editor-caption">Зураг 12 MB-аас ихгүй, эх өргөн 720 px-аас багагүй байна.</p>
     <sc-if value="{{ bl.hasMobileImg }}" hint-placeholder-val="{{ false }}">
-      <img src="{{ bl.mobileImg }}" alt="Гар утасны зураг" loading="lazy">
-      <button type="button" disabled="{{ productSaveDisabled }}" onClick="{{ bl.removeMobileImg }}">Гар утасны зургийг устгах</button>
+      <img src="{{ bl.mobileImg }}" alt="Гар утасны дэлгэрэнгүй зураг" loading="lazy">
+      <button type="button" disabled="{{ productImageInputDisabled }}" onClick="{{ bl.removeMobileImg }}">Гар утасны зургийг устгах</button>
+    </sc-if>
+    <sc-if value="{{ bl.hasImg }}" hint-placeholder-val="{{ false }}">
+      <details class="catalog-editor-preview">
+        <summary>Компьютер ба гар утасны харагдац</summary>
+        <div class="catalog-editor-preview-grid">
+          <figure><figcaption>Компьютер</figcaption><div class="catalog-editor-preview-scroll"><img src="{{ bl.img }}" alt="Компьютерийн дэлгэрэнгүй зураг" loading="lazy"></div></figure>
+          <figure><figcaption>{{ bl.mobilePreviewLabel }}</figcaption><div class="catalog-editor-preview-scroll"><img src="{{ bl.mobilePreviewImg }}" alt="Гар утаснаас харагдах дэлгэрэнгүй зураг" loading="lazy"></div></figure>
+        </div>
+      </details>
     </sc-if>
   </div>
 </sc-if>
@@ -592,7 +603,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
               <div style="position:relative;margin-top:9px;border:1.5px dashed #cdd4e4;border-radius:10px;background:#fff;overflow:hidden;min-height:70px;">
                 <sc-if value="{{ bl.hasImg2 }}" hint-placeholder-val=""><img src="{{ bl.img2 }}" style="display:block;width:100%;"></sc-if>
                 <sc-if value="{{ bl.noImg2 }}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center;height:70px;font-size:12.5px;font-weight:600;color:#00b6d4;pointer-events:none;">+ 2 дахь зураг</span></sc-if>
-                <input type="file" accept="image/*" onChange="{{ bl.onImg2 }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+                <input type="file" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ bl.onImg2 }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
               </div>
             </sc-if>
           </div>
@@ -618,8 +629,16 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         </sc-if>
       </div>
 
-      <sc-if value="{{ hasFormError }}" hint-placeholder-val="">
-        <div style="margin-top:14px;background:#fdeaec;border:1px solid #f6ccd2;color:#d0263a;font-size:12.5px;font-weight:600;line-height:1.55;padding:12px 14px;border-radius:12px;">{{ formError }}</div>
+      <sc-if value="{{ productUploading }}" hint-placeholder-val="{{ false }}">
+          <p class="catalog-editor-status" role="status">Зураг байршуулж байна. Дуусмагц хадгалах товч идэвхжинэ.</p>
+        </sc-if>
+        <sc-if value="{{ hasImageUploadError }}" hint-placeholder-val="{{ false }}">
+          <div class="catalog-editor-error" role="alert"><span>{{ imageUploadError }}</span>
+            <button type="button" onClick="{{ dismissImageUploadError }}">Зураг солихгүй үргэлжлүүлэх</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hasFormError }}" hint-placeholder-val="">
+        <div role="alert" style="margin-top:14px;background:#fdeaec;border:1px solid #f6ccd2;color:#d0263a;font-size:12.5px;font-weight:600;line-height:1.55;padding:12px 14px;border-radius:12px;">{{ formError }}</div>
       </sc-if>
       <sc-if value="{{ productSaved }}" hint-placeholder-val="">
         <div role="status" style="margin-top:14px;background:#e4f6ee;border:1px solid #bfe6d3;color:#12934f;font-size:12.5px;font-weight:700;padding:12px 14px;border-radius:12px;">{{ savedLabel }}</div>
@@ -628,7 +647,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
       <!-- submit -->
       <div style="display:flex;gap:11px;margin-top:16px;">
         <button type="button" disabled="{{ productSaveDisabled }}" onClick="{{ saveProduct }}" style="border:0;font-family:inherit;flex:1;text-align:center;font-size:14px;font-weight:700;color:#fff;background:#00b6d4;border-radius:13px;padding:14px;cursor:pointer;">{{ submitLabel }}</button>
-        <button type="button" disabled="{{ productSaving }}" onClick="{{ goProducts }}" style="font-family:inherit;flex:1;text-align:center;font-size:14px;font-weight:600;color:#3a4160;background:#fff;border:1px solid #e2e6f0;border-radius:13px;padding:14px;cursor:pointer;">{{ productCloseLabel }}</button>
+        <button type="button" disabled="{{ productLeavingDisabled }}" onClick="{{ goProducts }}" style="font-family:inherit;flex:1;text-align:center;font-size:14px;font-weight:600;color:#3a4160;background:#fff;border:1px solid #e2e6f0;border-radius:13px;padding:14px;cursor:pointer;">{{ productCloseLabel }}</button>
       </div>
       <sc-if value="{{ isEditing }}" hint-placeholder-val="">
         <button type="button" disabled="{{ productSaving }}" onClick="{{ deleteProduct }}" style="border:0;background:none;font-family:inherit;width:100%;margin-top:11px;text-align:center;font-size:13px;font-weight:600;color:#ef4457;border:1px solid #f4c9cf;border-radius:13px;padding:13px;cursor:pointer;">{{ deleteLabel }}</button>
@@ -1121,7 +1140,7 @@ class Component extends DCLogic {
     return { screen: this.state.screen, pView: this.state.pView, detailNo: this.state.detailNo };
   }
   go(screen, patch) {
-    if (this._productSavePending) return;
+    if (this.productFormBusy()) return;
     if (!this.adminCan(screen)) return;
     this.setState(Object.assign({
       history: [...this.state.history, this.snap()],
@@ -1129,7 +1148,7 @@ class Component extends DCLogic {
     }, patch || {}));
   }
   goBack() {
-    if (this._productSavePending) return;
+    if (this.productFormBusy()) return;
     const history = this.state.history;
     if (!history.length) return;
     const prev = history[history.length - 1];
@@ -1451,19 +1470,19 @@ class Component extends DCLogic {
   updForm(patch) { if (this._productSavePending || this.state.productSaved) return; this.setState({ form: { ...this.form(), ...patch, ...(Object.prototype.hasOwnProperty.call(patch, 'stock') ? { stockEdited: true } : {}) }, productSaved: false, formError: '' }); }
 
   openNewProduct() {
-    this.go('products', { pView: 'new', editId: null, form: this.blankForm(), formError: '', productSaved: false, blockPicker: false });
+    this.go('products', { pView: 'new', editId: null, form: this.blankForm(), formError: '', imageUploadError: '', productSaved: false, blockPicker: false });
   }
   openEditProduct(id) {
     const p = this.products().find(x => Number(x.id) === Number(id));
     if (!p) return;
-    this.go('products', { pView: 'edit', editId: p.id, form: this.formFromProduct(p), formError: '', productSaved: false, blockPicker: false });
+    this.go('products', { pView: 'edit', editId: p.id, form: this.formFromProduct(p), formError: '', imageUploadError: '', productSaved: false, blockPicker: false });
   }
   closeProductForm() {
-    if (this._productSavePending) return;
-    this.setState({ pView: 'list', editId: null, form: null, formError: '', productSaved: false, blockPicker: false });
+    if (this.productFormBusy()) return;
+    this.setState({ pView: 'list', editId: null, form: null, formError: '', imageUploadError: '', productSaved: false, blockPicker: false });
   }
   deleteProduct() {
-    if (this._productSavePending) return;
+    if (this.productFormBusy()) return;
     const id = this.state.editId;
     if (id == null) return;
     const next = this.products().filter(x => Number(x.id) !== Number(id));
@@ -1477,16 +1496,63 @@ class Component extends DCLogic {
   }
 
   gallery() { return this.form().images || []; }
-  onProductImage(e) {
+  productFormBusy() {
+    return !!(this._productSavePending || this._productUploadPending);
+  }
+
+  uploadProductImage(e, onSuccess, options) {
     const input = e && e.target;
     const file = input && input.files && input.files[0];
-    this.setState({ formError: '' });
-    this.readImageFile(file, (err, url) => {
-      if (input) input.value = '';
-      if (err) return this.setState({ formError: err });
-      if (this.gallery().length >= 8) return this.setState({ formError: 'Гол зураг хамгийн ихдээ 8 байж болно.' });
-      this.updForm({ images: [...this.gallery(), url] });
+    if (!file) return;
+    input.value = ''; // Selecting the same file after a failure must retry.
+    if (this.productFormBusy() || this.state.productSaved) return;
+    const formToken = {};
+    this._productUploadPending = formToken;
+    this.setState({
+      productUploading: true,
+      imageUploadError: '',
+      formError: '',
     });
+    const finish = (err, url) => {
+      if (this._productUploadPending !== formToken) return;
+      this._productUploadPending = null;
+      if (err) {
+        this.setState({ productUploading: false, imageUploadError: (options && options.label ? options.label + ': ' : '') + err });
+        return;
+      }
+      onSuccess(url);
+      this.setState({ productUploading: false });
+    };
+    try {
+      this.readImageFile(file, finish, options);
+    } catch (err) {
+      finish(err && err.message || 'Зураг байршуулахад алдаа гарлаа. Дахин оролдоно уу.');
+    }
+  }
+
+  productNumberError(form, editing) {
+    const integer = v => {
+      const x = String(v == null ? '' : v).trim().replace(/[\u00a0\u202f]/g, ' ');
+      return /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3}(?: [0-9]{3})+)$/.test(x)
+        && Number.isSafeInteger(Number(x.replace(/[ ,]/g, '')));
+    };
+    const blank = v => !String(v == null ? '' : v).trim();
+    if (!integer(form.price) || !this.num(form.price)) return 'Зарах үнэ: 0-ээс их бүхэл тоог төгрөгөөр оруулна уу.';
+    if (!blank(form.original) && !integer(form.original)) return 'Үндсэн үнэ: төгрөгийн дүнг бүхэл тоогоор оруулна уу.';
+    if ((!editing || form.stockEdited) && !integer(form.stock)) return 'Нөөц: 0 буюу түүнээс их бүхэл тоо оруулна уу.';
+    if (!blank(form.pointsRate) && (!integer(form.pointsRate) || this.num(form.pointsRate) > 100)) return 'Онооны хувь: 0–100 хүртэл бүхэл тоо оруулна уу.';
+    for (const [i, option] of (form.options || []).entries()) {
+      if (blank(option.add)) continue;
+      if (blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
+      if (!integer(option.add)) return 'Сонголт ' + (i + 1) + ': нэмэлт үнийг бүхэл тоогоор оруулна уу.';
+    }
+    return '';
+  }
+
+  onProductImage(e) {
+    if (this.productFormBusy() || this.state.productSaved) return;
+    if (this.gallery().length >= 8) return this.setState({ formError: 'Гол зураг хамгийн ихдээ 8 байж болно.' });
+    this.uploadProductImage(e, url => this.updForm({ images: [...this.gallery(), url] }), { label: 'Гол зураг' });
   }
   removeGalleryImage(i) { this.updForm({ images: this.gallery().filter((_, idx) => idx !== i) }); }
   moveGalleryImage(i, dir) {
@@ -1514,7 +1580,9 @@ class Component extends DCLogic {
   updBlock(i, patch) {
     this.updForm({ detailBlocks: this.blocks().map((b, idx) => idx === i ? { ...b, ...patch } : b) });
   }
-  removeBlock(i) { this.updForm({ detailBlocks: this.blocks().filter((_, idx) => idx !== i) }); }
+  removeBlock(i) {
+    if (this.productFormBusy()) return;
+    this.updForm({ detailBlocks: this.blocks().filter((_, idx) => idx !== i) }); }
   moveBlock(i, dir) {
     const list = this.blocks().slice();
     const j = i + dir;
@@ -1523,14 +1591,14 @@ class Component extends DCLogic {
     this.updForm({ detailBlocks: list });
   }
   onBlockImage(i, field, e) {
-    const input = e && e.target;
-    const file = input && input.files && input.files[0];
-    this.setState({ formError: '' });
-    this.readImageFile(file, (err, url) => {
-      if (input) input.value = '';
-      if (err) return this.setState({ formError: err });
-      this.updBlock(i, { [field]: url });
-    }, { mode: 'detail' });
+    const block = this.blocks()[i];
+    if (!block) return;
+    const label = field === 'mobileImg' ? 'Гар утасны зураг' : field === 'img2' ? 'Хоёр дахь зураг' : block.type === 'image' ? 'Компьютерийн зураг' : 'Дэлгэрэнгүй зураг';
+    this.uploadProductImage(e, url => {
+      // A block may have moved while the upload was in progress.
+      const index = this.blocks().findIndex(current => current.id === block.id);
+      if (index !== -1) this.updBlock(index, { [field]: url });
+    }, { mode: 'detail', label });
   }
 
   formOptions() { return this.form().options || []; }
@@ -1546,13 +1614,15 @@ class Component extends DCLogic {
   }
 
   async saveProduct() {
-    if (this._productSavePending || this.state.productSaved) return;
+    if (this.productFormBusy() || this.state.productSaved || this.state.imageUploadError) return;
     const f = this.form();
     const catalogError = NudemaStore.catalog.validateProduct(f, this.products(), this.state.editId, this.taxonomy());
     if (catalogError) return this.setState({ formError: catalogError });
     if (!String(f.title).trim()) return this.setState({ formError: 'Бүтээгдэхүүний нэрийг оруулна уу.' });
-    if (!this.num(f.price)) return this.setState({ formError: 'Зарах үнийг оруулна уу.' });
-    if (String(f.stock).trim() === '') return this.setState({ formError: 'Нөөцийн тоог оруулна уу.' });
+    const missingDesktop = (f.detailBlocks || []).findIndex(b => b && b.type === 'image' && b.mobileImg && !b.img);
+    if (missingDesktop >= 0) return this.setState({ formError: 'Блок ' + (missingDesktop + 1) + ': компьютерийн үндсэн зургийг оруулна уу.' });
+    const numberError = this.productNumberError(f, this.state.editId != null);
+    if (numberError) return this.setState({ formError: numberError });
 
     const list = this.products();
     const editing = this.state.editId != null;
@@ -1921,9 +1991,15 @@ class Component extends DCLogic {
       isEditing: state.editId != null,
       formTitle: state.editId != null ? 'Бүтээгдэхүүн засах' : 'Шинэ бүтээгдэхүүн бүртгэх',
       productSaving: !!state.productSaving,
-      productSaveDisabled: !!state.productSaving || !!state.productSaved,
+      productSaveDisabled: this.productFormBusy() || !!state.productSaved || !!state.imageUploadError,
+      productImageInputDisabled: this.productFormBusy() || !!state.productSaved,
+      productUploading: !!state.productUploading,
+      productLeavingDisabled: this.productFormBusy(),
+      imageUploadError: state.imageUploadError || '',
+      hasImageUploadError: !!state.imageUploadError,
+      dismissImageUploadError: () => this.setState({ imageUploadError: '' }),
       productCloseLabel: state.productSaved ? 'Жагсаалт руу буцах' : 'Цуцлах',
-      submitLabel: state.productSaving ? 'Хадгалж байна…' : state.editId != null ? 'Хадгалах' : 'Бүртгэх',
+      submitLabel: state.productUploading ? 'Зураг байршуулж байна…' : state.productSaving ? 'Хадгалж байна…' : state.editId != null ? 'Хадгалах' : 'Бүртгэх',
       savedLabel: state.editId != null ? '✓ Шинэчлэгдлээ' : '✓ Бүртгэгдлээ',
       deleteLabel: 'Энэ бүтээгдэхүүнийг устгах',
       deleteProduct: () => this.deleteProduct(),
@@ -1978,6 +2054,8 @@ class Component extends DCLogic {
         onUrl: (e) => this.updBlock(i, { url: e.target.value }),
         onImg: (e) => this.onBlockImage(i, 'img', e),
           hasResponsiveSlot: b.type === 'image',
+          mobilePreviewImg: b.mobileImg || b.img || '',
+          mobilePreviewLabel: b.mobileImg ? 'Гар утас' : 'Гар утас · компьютерийн зургийг ашиглана',
           mobileImg: b.mobileImg || '',
           hasMobileImg: !!b.mobileImg,
           onMobileImg: (e) => this.onBlockImage(i, 'mobileImg', e),
