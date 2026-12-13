@@ -26,7 +26,9 @@
 <link rel="stylesheet" href="/storefront.css?v=20261117-r5">
 <link rel="stylesheet" href="/storefront-addwel.css?v=20261116-r2">
 <link rel="stylesheet" href="/storefront-beauty.css?v=20261213-r4">
-<script defer src="/storefront-ui.js?v=20261213-r4"></script>
+<script defer src="/storefront-ui.js?v=20261213-r6"></script>
+<script defer src="/product-discovery.js?v=20261213-r6"></script>
+<link rel="stylesheet" href="/product-discovery.css?v=20261213-r6">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
@@ -36,7 +38,7 @@
 <link rel="stylesheet" href="/pwa-install.css?v=20261116-r3">
 <script src="/nudema-store.js?v=20261213-r5"></script>
 <script defer src="/pwa-install.js?v=20261116-r3"></script>
-<script src="/storefront-policy.js?v=20261213-r1"></script>
+<script src="/storefront-policy.js?v=20261213-r6"></script>
 </head>
 <body data-shop-page="product" class="nd-storefront">
 <x-dc>
@@ -278,22 +280,7 @@
     </div>
   </section>
 
-  <!-- related -->
-  <section style="max-width:1280px;margin:0 auto;padding:40px 40px 70px;">
-    <h2 style="font-size:20px;font-weight:800;margin:0 0 26px;color:#333333;">Хамт худалдан авдаг бүтээгдэхүүн</h2>
-    <div class="pd-related" style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;">
-      <sc-for list="{{ related }}" as="p" hint-placeholder-count="4">
-        <div style="display:block;">
-          <a href="{{ p.href }}" style="position:relative;display:block;background:#f4f5f3;border-radius:14px;aspect-ratio:1/1;overflow:hidden;">
-            <sc-if value="{{ p.hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ p.img }}" alt="{{ p.title }}" loading="lazy" decoding="async" width="300" height="300" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></sc-if>
-            <sc-if value="{{ p.noImg }}" hint-placeholder-val="{{ true }}"><img src="./assets/storefront/care.svg" alt="Бүтээгдэхүүний зураг бэлтгэгдэж байна" style="width:100%;height:100%;object-fit:contain;"></sc-if>
-          </a>
-          <a href="{{ p.href }}" style="display:block;margin-top:12px;font-size:14px;font-weight:600;line-height:1.4;color:#2a302b;">{{ p.title }}</a>
-          <div style="margin-top:6px;font-size:17px;font-weight:800;color:#111;">{{ p.price }}</div>
-        </div>
-      </sc-for>
-    </div>
-  </section>
+  <nudema-discovery product-id="{{ id }}"></nudema-discovery>
   </div>
   </sc-if>
 
@@ -607,16 +594,6 @@ class Component extends DCLogic {
 
     const taxonomy = NudemaStore.catalog.normalizeTaxonomy(NudemaStore.read('taxonomy'));
     const department = taxonomy.categoryDepartments[product.category] || 'Бүх бүтээгдэхүүн';
-    const otherProducts = products.filter(p => Number(p.id) !== Number(product.id));
-    const related = window.NudemaStorefront.recommend(otherProducts)
-      .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
-      .slice(0, 4)
-      .map(p => ({
-        id: p.id, title: p.title, price: fmt(p.price),
-        href: 'Nudema%20Product.dc.html?id=' + p.id,
-        img: p.img || '', hasImg: !!p.img, noImg: !p.img,
-      }));
-
     return {
       found: true, notFound: false,
       productInfo: NudemaStore.catalog.productInfo(product),
@@ -692,7 +669,6 @@ class Component extends DCLogic {
       isReviews: this.state.tab === 'reviews',
       reviews,
       noReviews: reviews.length === 0,
-      related,
 
       footerCompany: `${settings.shopName} ХХК · Улаанбаатар хот, Сүхбаатар дүүрэг, Энх тайваны өргөн чөлөө 12`,
       footerLine: `И-мэйл: ${settings.email} · Утас: ${settings.phone} · Ажлын цаг: Даваа–Баасан 09:00–18:00`,

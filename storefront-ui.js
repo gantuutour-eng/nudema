@@ -253,12 +253,4 @@
   customElements.define('nudema-customer-support', CustomerSupport);
   customElements.define('nudema-market-promotions', MarketPromotions);
   customElements.define('nudema-quick-actions', QuickActions);
-  function rememberProduct() {
-    if (!/^\/product\/?$|Nudema.*Product\.dc/i.test(decodeURIComponent(location.pathname))) return;
-    const id = new URLSearchParams(location.search).get('id');
-    if (!id || !window.NudemaStore || !NudemaStore.read('products').some(p => String(p.id) === id)) return;
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify([id].concat(recentIds().filter(value => value !== id)).slice(0, 8))); } catch (ignore) {}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rememberProduct, { once: true }); else rememberProduct();
-  window.addEventListener('nudema:remote', rememberProduct);
 })();

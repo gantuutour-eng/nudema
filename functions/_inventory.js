@@ -51,6 +51,10 @@ export async function saveProducts(db, incoming, base, taxonomy) {
     if (!original.has(id)) products.push(current);
     else if (!same(original.get(id),current)) throw conflict();
   }
+  const remaining = new Set(products.map(p => p.id));
+  for (const product of products) {
+    if (Array.isArray(product.pairIds)) product.pairIds = product.pairIds.filter(id => remaining.has(id));
+  }
   const issue = validateProducts(products);
   if (issue) throw inventoryError(issue,400);
   if (taxonomy && products.some(p => !taxonomy.categories.includes(p.category))) throw conflict();
