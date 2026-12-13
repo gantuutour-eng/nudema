@@ -38,6 +38,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 </style>
 <script src="/image-slot.js?v=20261116-r2"></script>
 <script src="/nudema-store.js?v=20261117-r3"></script>
+<script src="/admin-order-policy.js?v=1"></script>
 <link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
 </helmet>
@@ -159,7 +160,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
             <div>
               <div style="font-size:15px;font-weight:800;color:#263238;">Борлуулалтын дүн</div>
-              <div style="font-size:12px;color:#8a90a3;margin-top:2px;">Сүүлийн 7 хоног</div>
+              <div style="font-size:12px;color:#8a90a3;margin-top:2px;">Сүүлийн 7 хоног · захиалгын огноогоор</div>
             </div>
             <div style="font-size:20px;font-weight:800;color:#00b6d4;">{{ weekTotal }}</div>
           </div>
@@ -719,7 +720,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                 <th style="padding:16px 12px 12px;">Хэрэглэгч</th>
                 <th style="padding:16px 12px 12px;">И-мэйл</th>
                 <th style="padding:16px 12px 12px;">Захиалга</th>
-                <th style="padding:16px 12px 12px;">Нийт зарцуулсан</th>
+                <th style="padding:16px 12px 12px;">Баталгаажсан төлбөр</th>
                 <th style="padding:16px 12px 12px;">Түвшин</th>
               </tr>
             </thead>
@@ -803,7 +804,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
       <sc-if value="{{ isAnalytics }}" hint-placeholder-val="{{ false }}">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
         <div style="background:#fff;border:1px solid #e9edf0;border-radius:16px;padding:24px 26px;">
-          <div style="font-size:15px;font-weight:800;color:#263238;margin-bottom:20px;">Сарын орлого</div>
+          <div style="font-size:15px;font-weight:800;color:#263238;margin-bottom:20px;">Сарын төлбөртэй захиалга</div>
           <div style="display:flex;align-items:flex-end;gap:10px;height:180px;">
             <sc-for list="{{ monthBars }}" as="b" hint-placeholder-count="6">
               <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;" title="{{ b.amount }}">
@@ -2021,6 +2022,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
+    const orderPolicy = window.NudemaAdminOrderPolicy;
     const content = this.content();
     const adminEmail = this.state.adminEmail || (NudemaStore.remoteStatus.identity && NudemaStore.remoteStatus.identity.email) || '';
     const adminName = adminEmail.includes('@') ? adminEmail.split('@')[0] : (adminEmail || 'admin');
@@ -2040,15 +2042,6 @@ class Component extends DCLogic {
     const st = (bg, fg) => `background:${bg};color:${fg};font-size:12px;font-weight:700;padding:5px 11px;border-radius:14px;white-space:nowrap;`;
     const cInit = (n) => n.charAt(0);
     const tier = (t) => t === 'GOLD' ? st('#fff6d6', '#b8860b') : t === 'SILVER' ? st('#eef1f5', '#6b7280') : st('#f4ede4', '#a06a3a');
-    const filterDefs = [
-      { key: 'all', label: 'Бүгд' }, { key: 'pending', label: 'Төлбөр хүлээгдэж буй' }, { key: 'shipping', label: 'Хүргэлтэд' }, { key: 'done', label: 'Хүлээлгэн өгсөн' }, { key: 'cancel', label: 'Цуцлагдсан' },
-    ];
-    const orderFilters = filterDefs.map((f, i) => ({
-      label: f.label,
-      onClick: () => this.setState({ ofilter: f.key }),
-      style: `border:1px solid ${(this.state.ofilter || 'all') === f.key ? '#00b6d4' : '#e0e4ee'};background:${(this.state.ofilter || 'all') === f.key ? '#00b6d4' : '#fff'};color:${(this.state.ofilter || 'all') === f.key ? '#fff' : '#5c6473'};font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;`,
-    }));
-
     const statusCatalog = [
       { key: 'pending', label: 'Төлбөр хүлээгдэж буй', style: st('#fef2f2', '#e0392f') },
       { key: 'paid', label: 'Төлбөр төлөгдсөн', style: st('#effbfe', '#00b6d4') },
@@ -2056,6 +2049,15 @@ class Component extends DCLogic {
       { key: 'done', label: 'Хүлээлгэн өгсөн', style: st('#eafbf1', '#12934f') },
       { key: 'cancel', label: 'Цуцлагдсан', style: st('#f3f4f6', '#8a90a3') },
     ];
+    const filterDefs = [{ key: 'all', label: 'Бүгд' }, ...statusCatalog];
+    const orderFilters = filterDefs.map(f => {
+      const active = (this.state.ofilter || 'all') === f.key;
+      return {
+        label: f.label,
+        onClick: () => this.setState({ ofilter: f.key }),
+        style: `border:1px solid ${active ? '#00b6d4' : '#e0e4ee'};background:${active ? '#00b6d4' : '#fff'};color:${active ? '#fff' : '#5c6473'};font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;`,
+      };
+    });
     const catOf = (k) => statusCatalog.find(s => s.key === k) || statusCatalog[0];
 
     const allProducts = this.products();
@@ -2080,19 +2082,11 @@ class Component extends DCLogic {
       };
     });
 
-    const pad2 = (n) => String(n).padStart(2, '0');
-    const dateLabel = (o) => {
-      const parts = String(o.date || '').split('-');
-      return parts.length === 3
-        ? `${Number(parts[1])}-р сар ${Number(parts[2])}, ${pad2(o.hour || 0)}:${pad2(o.minute || 0)}`
-        : String(o.date || '');
-    };
 
     const savedStatuses = this.statuses();
     const allOrders = this.orders().map(o => {
-      // Хуучин nudema_order_statuses-д хийсэн өөрчлөлт байвал түүнийг эрхэмлэнэ
-      const rawStatus = savedStatuses[o.no] || o.status || 'pending';
-      const cur = rawStatus === 'cancelled' ? 'cancel' : rawStatus;
+      const cur = orderPolicy.orderStatus(o, savedStatuses);
+      const orderTime = orderPolicy.orderTime(o);
       const cat = catOf(cur);
       const items = resolveItems(o);
       const itemSubtotal = items.reduce((a, it) => a + it.line, 0);
@@ -2104,7 +2098,7 @@ class Component extends DCLogic {
         no: o.no, customer: o.customer, email: o.email, phone: o.phone, address: o.address,
         hasLocation: !!(o.location && Number.isFinite(Number(o.location.lat)) && Number.isFinite(Number(o.location.lng))),
         locationHref: o.location ? 'https://www.openstreetmap.org/?mlat=' + Number(o.location.lat) + '&mlon=' + Number(o.location.lng) + '#map=17/' + Number(o.location.lat) + '/' + Number(o.location.lng) : '',
-        method: o.method, date: dateLabel(o), rawDate: o.date, items,
+        method: o.method, date: orderPolicy.orderDateLabel(o, orderTime), rawDate: orderTime.date, items,
         key: cur, total: sum, subtotal, shipping,
         amount: '₮ ' + NudemaStore.money(sum),
         subtotalLabel: '₮ ' + NudemaStore.money(subtotal),
@@ -2118,15 +2112,11 @@ class Component extends DCLogic {
     const openedOrder = allOrders.find(o => o.no === this.state.expanded) || null;
 
     /* ================= Захиалгаас тооцоолсон үзүүлэлтүүд ================= */
-    // Цуцлагдсан захиалгыг орлогод оруулахгүй
-    const paidOrders = allOrders.filter(o => o.key !== 'cancel');
-    const now = new Date();
-    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const TODAY = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-    const dayKey = (n) => {
-      const d = new Date(todayUtc - n * 86400000);
-      return d.toISOString().slice(0, 10);
-    };
+    // Хүлээгдэж буй, цуцлагдсан захиалга нь орлого биш.
+    const paidOrders = allOrders.filter(o => orderPolicy.isPaid(o.key));
+    const calendar = orderPolicy.reportingCalendar();
+    const TODAY = calendar.date;
+    const dayKey = calendar.dayKey;
     const revenueOn = (day) => paidOrders.filter(o => o.rawDate === day).reduce((a, o) => a + o.total, 0);
 
     const todayRevenue = revenueOn(TODAY);
@@ -2157,10 +2147,10 @@ class Component extends DCLogic {
     const dAvg = pct(avgOrder, prevAvg);
 
     const kpis = [
-      { label: 'Өнөөдрийн орлого', value: '₮ ' + NudemaStore.money(todayRevenue), icon: '💰', iconBg: '#eaf0ff', delta: dTodayRev.text, deltaColor: dTodayRev.color, note: 'өчигдрөөс' },
-      { label: '7 хоногийн захиалга', value: String(weekOrders.length), icon: '🧾', iconBg: '#eafbf1', delta: dWeekOrders.text, deltaColor: dWeekOrders.color, note: 'өмнөх 7 хоногоос' },
+      { label: 'Өнөөдрийн төлбөртэй дүн', value: '₮ ' + NudemaStore.money(todayRevenue), icon: '💰', iconBg: '#eaf0ff', delta: dTodayRev.text, deltaColor: dTodayRev.color, note: 'өчигдрөөс' },
+      { label: '7 хоногийн төлбөртэй захиалга', value: String(weekOrders.length), icon: '🧾', iconBg: '#eafbf1', delta: dWeekOrders.text, deltaColor: dWeekOrders.color, note: 'өмнөх 7 хоногоос' },
       { label: 'Нийт хэрэглэгч', value: NudemaStore.money(uniqueCustomers), icon: '👥', iconBg: '#fff4e6', delta: 'Захиалга өгсөн', deltaColor: '#8a90a3', note: '' },
-      { label: 'Дундаж захиалга', value: '₮ ' + NudemaStore.money(avgOrder), icon: '🎯', iconBg: '#fdeef0', delta: dAvg.text, deltaColor: dAvg.color, note: 'өмнөх 7 хоногоос' },
+      { label: 'Төлбөртэй захиалгын дундаж', value: '₮ ' + NudemaStore.money(avgOrder), icon: '🎯', iconBg: '#fdeef0', delta: dAvg.text, deltaColor: dAvg.color, note: 'өмнөх 7 хоногоос' },
     ];
 
     // 7 хоногийн баганан график
@@ -2168,7 +2158,7 @@ class Component extends DCLogic {
     const maxWeek = Math.max(1, ...week);
     const bars = week.map((v, i) => ({
       day: dayNames[new Date(last7[i] + 'T00:00:00Z').getUTCDay()],
-      h: Math.max(2, Math.round((v / maxWeek) * 100)) + '%',
+      h: (v > 0 ? Math.max(2, Math.round((v / maxWeek) * 100)) : 0) + '%',
       color: i === week.length - 1 ? '#00b6d4' : '#c5d2f7',
     }));
 
@@ -2196,7 +2186,7 @@ class Component extends DCLogic {
     allOrders.forEach(o => {
       const c = byCustomer[o.customer] || { name: o.customer, email: o.email, orders: 0, spent: 0 };
       c.orders += 1;
-      if (o.key !== 'cancel') c.spent += o.total;
+      if (orderPolicy.isPaid(o.key)) c.spent += o.total;
       byCustomer[o.customer] = c;
     });
     const tierColors = ['#00b6d4', '#e0730a', '#7360f2', '#12934f', '#d63384', '#0a7cff', '#16a34a', '#b8860b'];
@@ -2214,7 +2204,7 @@ class Component extends DCLogic {
 
     // Статистик — сарын орлого ба ангиллын хуваарилалт
     const monthKeys = Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - (5 - i), 1));
+      const d = new Date(Date.UTC(calendar.year, calendar.month - 1 - (5 - i), 1));
       return { key: d.toISOString().slice(0, 7), label: (d.getUTCMonth() + 1) + '-р' };
     });
     const monthRevenue = monthKeys.map(m =>
@@ -2222,7 +2212,7 @@ class Component extends DCLogic {
     const maxMonth = Math.max(1, ...monthRevenue);
     const monthBars = monthKeys.map((m, i) => ({
       m: m.label,
-      h: Math.max(2, Math.round((monthRevenue[i] / maxMonth) * 100)) + '%',
+      h: (monthRevenue[i] > 0 ? Math.max(2, Math.round((monthRevenue[i] / maxMonth) * 100)) : 0) + '%',
       amount: '₮ ' + NudemaStore.money(monthRevenue[i]),
     }));
 
@@ -2245,11 +2235,8 @@ class Component extends DCLogic {
     // Хайлт (толгойн талбар) — захиалгын дугаар, хэрэглэгчийн нэрээр
     const q = (this.state.q || '').trim().toLowerCase();
     const matchOrder = (o) => !q || o.no.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q);
-    // "Төлбөр хүлээгдэж буй" шүүлтүүрт төлөгдсөн ч илгээгээгүйг оруулна.
-    const filterMatch = { all: null, pending: ['pending', 'paid'], shipping: ['shipping'], done: ['done'], cancel: ['cancel'] };
     const activeFilter = this.state.ofilter || 'all';
-    const wanted = filterMatch[activeFilter];
-    const ordersFull = allOrders.filter(o => (!wanted || wanted.includes(o.key)) && matchOrder(o));
+    const ordersFull = allOrders.filter(o => orderPolicy.matches(o.key, activeFilter) && matchOrder(o));
     const pendingCount = allOrders.filter(o => o.key === 'pending').length;
 
     // Хяналтын самбарын "Сүүлийн захиалгууд" — мөн адил төлвийг тусгана.
@@ -2322,7 +2309,7 @@ class Component extends DCLogic {
     }));
 
     const fullDayNames = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
-    const todayLabel = `${now.getFullYear()} оны ${now.getMonth() + 1}-р сарын ${now.getDate()}, ${fullDayNames[now.getDay()]}`;
+    const todayLabel = `${calendar.year} оны ${calendar.month}-р сарын ${calendar.day}, ${fullDayNames[calendar.weekday]} · Улаанбаатар`;
     const membershipBanner = this.membershipBanner();
 
     return {

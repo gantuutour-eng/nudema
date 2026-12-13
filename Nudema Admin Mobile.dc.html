@@ -46,6 +46,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   }
 </style>
 <script src="/nudema-store.js?v=20261117-r3"></script>
+<script src="/admin-order-policy.js?v=1"></script>
 <link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
 </helmet>
@@ -171,7 +172,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
       <div style="display:flex;align-items:flex-start;justify-content:space-between;">
         <div>
           <div style="font-size:15px;font-weight:700;color:#263238;">Борлуулалтын дүн</div>
-          <div style="font-size:11.5px;color:#9aa2b8;margin-top:2px;">Сүүлийн 7 хоног</div>
+          <div style="font-size:11.5px;color:#9aa2b8;margin-top:2px;">Сүүлийн 7 хоног · захиалгын огноогоор</div>
         </div>
         <div style="font-size:17px;font-weight:800;color:#00b6d4;">{{ weekTotal }}</div>
       </div>
@@ -1678,6 +1679,7 @@ class Component extends DCLogic {
 
   /* ================================================================= */
   renderVals() {
+    const orderPolicy = window.NudemaAdminOrderPolicy;
     const state = this.state;
     const screen = state.screen;
     const pView = state.pView;
@@ -1689,7 +1691,6 @@ class Component extends DCLogic {
       || (NudemaStore.remoteStatus.identity && NudemaStore.remoteStatus.identity.email) || '';
     const adminName = adminEmail.includes('@') ? adminEmail.split('@')[0] : (adminEmail || 'admin');
 
-    const pad2 = (n) => String(n).padStart(2, '0');
     const money = (n) => '₮ ' + NudemaStore.money(n);
     const catOf = (k) => STATUS_CATALOG.find(s => s.key === k) || STATUS_CATALOG[0];
 
@@ -1709,17 +1710,11 @@ class Component extends DCLogic {
         total: money(unit * it.qty),
       };
     });
-    const dateLabel = (o) => {
-      const parts = String(o.date || '').split('-');
-      return parts.length === 3
-        ? Number(parts[1]) + '-р сар ' + Number(parts[2]) + ', ' + pad2(o.hour || 0) + ':' + pad2(o.minute || 0)
-        : String(o.date || '');
-    };
 
     const savedStatuses = this.statuses();
     const allOrders = this.orders().map(o => {
-      const rawStatus = savedStatuses[o.no] || o.status || 'pending';
-      const cur = rawStatus === 'cancelled' ? 'cancel' : rawStatus;
+      const cur = orderPolicy.orderStatus(o, savedStatuses);
+      const orderTime = orderPolicy.orderTime(o);
       const cat = catOf(cur);
       const items = resolveItems(o);
       const itemSubtotal = items.reduce((a, it) => a + it.line, 0);
@@ -1728,8 +1723,8 @@ class Component extends DCLogic {
       const savedTotal = Number(o.total);
       const sum = Number.isFinite(savedTotal) ? Math.max(0, savedTotal) : subtotal + shipping;
       return {
-        no: o.no, id: o.no, user: o.customer || 'Зочин', rawDate: o.date,
-        date: dateLabel(o), pay: o.method || 'Данс шилжүүлэг',
+        no: o.no, id: o.no, user: o.customer || 'Зочин', rawDate: orderTime.date,
+        date: orderPolicy.orderDateLabel(o, orderTime), pay: o.method || 'Данс шилжүүлэг',
         key: cur, status: cat.label, stColor: cat.color, stBg: cat.bg,
         total: sum, amount: money(sum),
         goods: money(subtotal),
@@ -1743,11 +1738,9 @@ class Component extends DCLogic {
     });
 
     const q = String(state.q || '').trim().toLowerCase();
-    const filterKeys = { all: null, pending: ['pending'], paid: ['paid'], shipping: ['shipping'], done: ['done'], cancel: ['cancel'] };
     const activeFilter = state.filter || 'all';
-    const wanted = filterKeys[activeFilter];
     const matchOrder = (o) => !q || o.no.toLowerCase().includes(q) || String(o.user).toLowerCase().includes(q);
-    const shownOrders = allOrders.filter(o => (!wanted || wanted.includes(o.key)) && matchOrder(o));
+    const shownOrders = allOrders.filter(o => orderPolicy.matches(o.key, activeFilter) && matchOrder(o));
     const pendingCount = allOrders.filter(o => o.key === 'pending').length;
 
     const filterDefs = [{ key: 'all', label: 'Бүгд' }].concat(
@@ -1764,11 +1757,10 @@ class Component extends DCLogic {
     });
 
     /* ---- Хяналтын самбар ---- */
-    const paidOrders = allOrders.filter(o => o.key !== 'cancel');
-    const now = new Date();
-    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const TODAY = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
-    const dayKey = (n) => new Date(todayUtc - n * 86400000).toISOString().slice(0, 10);
+    const paidOrders = allOrders.filter(o => orderPolicy.isPaid(o.key));
+    const calendar = orderPolicy.reportingCalendar();
+    const TODAY = calendar.date;
+    const dayKey = calendar.dayKey;
     const revenueOn = (day) => paidOrders.filter(o => o.rawDate === day).reduce((a, o) => a + o.total, 0);
 
     const last7 = Array.from({ length: 7 }, (_, i) => dayKey(6 - i));
@@ -1794,17 +1786,17 @@ class Component extends DCLogic {
     const dAvg = pct(avgOrder, prevAvg);
 
     const stats = [
-      { label: 'Өнөөдрийн орлого', icon: '💰', iconBg: '#fdf0dd', value: money(revenueOn(TODAY)), delta: dTodayRev.text, deltaColor: dTodayRev.color, deltaNote: 'өчигдрөөс' },
-      { label: '7 хоногийн захиалга', icon: '📋', iconBg: '#e2f5ec', value: String(weekOrders.length), delta: dWeekOrders.text, deltaColor: dWeekOrders.color, deltaNote: 'өмнөх 7 хоног' },
+      { label: 'Өнөөдрийн төлбөртэй дүн', icon: '💰', iconBg: '#fdf0dd', value: money(revenueOn(TODAY)), delta: dTodayRev.text, deltaColor: dTodayRev.color, deltaNote: 'өчигдрөөс' },
+      { label: '7 хоногийн төлбөртэй захиалга', icon: '📋', iconBg: '#e2f5ec', value: String(weekOrders.length), delta: dWeekOrders.text, deltaColor: dWeekOrders.color, deltaNote: 'өмнөх 7 хоног' },
       { label: 'Нийт хэрэглэгч', icon: '👥', iconBg: '#ece9fb', value: NudemaStore.money(uniqueCustomers), delta: '', deltaColor: '#9aa2b8', deltaNote: 'Захиалга өгсөн' },
-      { label: 'Дундаж захиалга', icon: '🎯', iconBg: '#fbe6ef', value: money(avgOrder), delta: dAvg.text, deltaColor: dAvg.color, deltaNote: 'өмнөх 7 хоног' },
+      { label: 'Төлбөртэй захиалгын дундаж', icon: '🎯', iconBg: '#fbe6ef', value: money(avgOrder), delta: dAvg.text, deltaColor: dAvg.color, deltaNote: 'өмнөх 7 хоног' },
     ];
 
     const dayNames = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
     const maxWeek = Math.max(1, ...week);
     const bars = week.map((v, i) => ({
       day: dayNames[new Date(last7[i] + 'T00:00:00Z').getUTCDay()],
-      h: Math.max(2, Math.round((v / maxWeek) * 100)) + '%',
+      h: (v > 0 ? Math.max(2, Math.round((v / maxWeek) * 100)) : 0) + '%',
       color: i === week.length - 1 ? '#00b6d4' : '#c3cdf5',
     }));
 
@@ -1869,7 +1861,7 @@ class Component extends DCLogic {
       content: 'Контент — Нүүр хуудас', settings: 'Тохиргоо', team: 'Администратор удирдах',
     };
     const fullDayNames = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
-    const todayLabel = now.getFullYear() + ' оны ' + (now.getMonth() + 1) + '-р сарын ' + now.getDate() + ', ' + fullDayNames[now.getDay()];
+    const todayLabel = calendar.year + ' оны ' + calendar.month + '-р сарын ' + calendar.day + ', ' + fullDayNames[calendar.weekday] + ' · Улаанбаатар';
 
     const tabDefs = [
       { key: 'dashboard', icon: '▦', label: 'Самбар' },
