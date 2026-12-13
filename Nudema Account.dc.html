@@ -94,6 +94,12 @@
     list.innerHTML = '';
     if (!orders.length) return emptyMessage(list, 'Одоогоор захиалга байхгүй байна.');
     orders.forEach(order => appendOrderRow(list, order));
+    if (data.selectedOrder?.status === 'pending') {
+      const transfer = document.createElement('a'); transfer.className = 'auth-link';
+      transfer.href = '/checkout?order=' + encodeURIComponent(data.selectedOrder.no);
+      transfer.textContent = 'Шилжүүлэх данс, гүйлгээний утгыг харах';
+      list.appendChild(transfer);
+    }
   }
   function load() {
     const seq = ++activeLoad;

@@ -53,6 +53,7 @@ export async function onRequestPost(context) {
     const quantities = new Map();
     let subtotal = 0;
     for (const requested of items) {
+      if (!requested || typeof requested !== 'object') return error('Барааны мэдээлэл буруу байна.');
       const product = products.find((item) => Number(item.id) === Number(requested.id));
       const qty = Number(requested.qty ?? 1);
       if (!Number.isSafeInteger(qty) || qty < 1 || qty > 99) return error('Барааны тоо ширхэг буруу байна.');

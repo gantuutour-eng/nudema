@@ -297,12 +297,21 @@ class Component extends DCLogic {
 
   componentDidMount() {
     try {
-      if (window.location.hash === '#receipt') {
+      const params = new URLSearchParams(window.location.search || '');
+      const memberNo = params.get('order');
+      if (memberNo && !params.has('add')) {
+        fetch('/api/auth/account?order=' + encodeURIComponent(memberNo), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+          .then(response => response.ok ? response.json() : null)
+          .then(body => body && body.selectedOrder?.no === memberNo
+            ? this.restoreReceipt({ ...body.selectedOrder, member: true }, body.selectedOrder.status)
+            : this.missingReceipt())
+          .catch(() => this.missingReceipt());
+      } else if (window.location.hash === '#receipt') {
         const receipt = window.NudemaStorefront.readReceipt();
         if (receipt && receipt.member) {
           fetch('/api/auth/account?order=' + encodeURIComponent(receipt.no), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
             .then(response => response.ok ? response.json() : null)
-             .then(body => body && body.selectedOrder?.no === receipt.no ? this.restoreReceipt(receipt, body.selectedOrder.status) : this.missingReceipt())
+            .then(body => body && body.selectedOrder?.no === receipt.no ? this.restoreReceipt(receipt, body.selectedOrder.status) : this.missingReceipt())
             .catch(() => this.missingReceipt());
         } else if (receipt?.guestToken) {
           fetch('/api/orders/receipt', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ token: receipt.guestToken }) })
@@ -312,7 +321,6 @@ class Component extends DCLogic {
         } else if (receipt && NudemaStore.localPreview) this.restoreReceipt(receipt, 'pending');
         else this.missingReceipt();
       }
-      const params = new URLSearchParams(window.location.search || '');
       const add = params.get('add');
       if (add && typeof NudemaCart !== 'undefined') {
         NudemaCart.add(add, params.get('qty') || 1, params.get('option') || 0);
