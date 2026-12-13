@@ -110,7 +110,6 @@ test('product draft rejects missing categories, invalid prices, fractional stock
     { price: '1.5' },
     { stock: '-1' },
     { stock: '1.5' },
-    { pointsRate: '101' },
   ])
     assert.notEqual(
       validateDraft({ ...draft, ...patch }, [product], taxonomy, 7),

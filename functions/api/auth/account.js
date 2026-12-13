@@ -32,7 +32,7 @@ export async function onRequestGet(context) {
     return json({
       ok: true,
       user: publicUser(user),
-      stats: { orders: Number(totals.count) || 0, spent, points: Math.floor(spent * 0.02) },
+      stats: { orders: Number(totals.count) || 0, spent },
       orders, selectedOrder, nextOffset: result.results.length > 10 ? offset + 10 : null,
     });
   } catch (cause) {

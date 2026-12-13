@@ -135,7 +135,7 @@ test('account totals exclude both existing cancellation spellings', async () => 
   db.sqlite.exec("INSERT INTO user_orders (order_no,user_id) VALUES ('A','user'),('B','user'),('C','user')");
   const cookie = await createSession(db, new Request('https://example.invalid'), 'user');
   const response = await onRequestGet({ request: new Request('https://example.invalid/api/auth/account', { headers: { Cookie: cookie.split(';')[0] } }), env: { DB: db } });
-  assert.equal(response.status, 200); const body = await response.json(); assert.equal(body.stats.spent, 300); assert.equal(body.stats.points, 6); db.sqlite.close();
+  assert.equal(response.status, 200); const body = await response.json(); assert.equal(body.stats.spent, 300); assert.ok(!Object.hasOwn(body.stats, 'points')); db.sqlite.close();
 });
 test('stock checks combine all normal cart options/lines of one product', async () => {
   const { onRequestPost } = await import('./functions/api/orders.js'); const { ensureSchema, writeState } = await import('./functions/_lib.js');

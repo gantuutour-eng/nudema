@@ -36,7 +36,6 @@ export type Product = {
   count?: number | string;
   showOnHome?: boolean;
   shipping?: string;
-  pointsRate?: number;
   [key: string]: unknown;
 };
 export type Taxonomy = {

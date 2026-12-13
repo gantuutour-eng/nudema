@@ -64,5 +64,5 @@ test('server-confirmed product save keeps admin identity and cached data on fail
   assert.equal(store.read('products')[0].stock, 8);
   assert.equal(store.remoteStatus.error, '');
   assert.equal(requests[0].url, '/api/admin/store/products');
-  assert.deepEqual(requests[0].body, { value: draft, stockBefore: { 1: 5 } });
+  assert.deepEqual(requests[0].body, { value: draft, productsBefore: [original] });
 });

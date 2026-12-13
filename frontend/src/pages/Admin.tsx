@@ -471,8 +471,7 @@ function ProductEditor({
       | 'price'
       | 'original'
       | 'stock'
-      | 'shipping'
-      | 'pointsRate',
+      | 'shipping',
     label: string,
     required = false,
   ) => (
@@ -481,7 +480,7 @@ function ProductEditor({
       required={required}
       value={draft[key]}
       type={key === 'expiryDate' ? 'date' : 'text'}
-      inputMode={['price', 'original', 'stock', 'pointsRate'].includes(key) ? 'numeric' : undefined}
+      inputMode={['price', 'original', 'stock'].includes(key) ? 'numeric' : undefined}
       onChange={(event) => update({ [key]: event.target.value })}
     />
   );
@@ -609,7 +608,6 @@ function ProductEditor({
                 {textField('price', 'Зарах үнэ (₮)', true)}
                 {textField('original', 'Үндсэн үнэ (₮)')}
                 {textField('stock', 'Нөөцийн тоо', true)}
-                {textField('pointsRate', 'Урамшуулал (%)')}
               </div>
               {textField('shipping', 'Хүргэлтийн нэмэлт мэдээлэл')}
               <div className="nu-subsection-heading">

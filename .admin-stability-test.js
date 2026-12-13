@@ -226,7 +226,7 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
       assert.ok(admin.productNumberError({ ...form, price }, false), price);
     }
     assert.ok(admin.productNumberError({ ...form, stock: '-2' }, false));
-    assert.ok(admin.productNumberError({ ...form, pointsRate: '101' }, false));
+    assert.equal(admin.productNumberError({ ...form, pointsRate: '101' }, false), '');
     assert.ok(admin.productNumberError({ ...form, options: [{ label: '', add: '5000' }] }, false));
     assert.equal(admin.productNumberError({ ...form, stock: '' }, true), '');
     admin.state.form = { ...form, detailBlocks: [{ type: 'image', img: '', mobileImg: '/mobile.webp' }] };

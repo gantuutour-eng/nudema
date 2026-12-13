@@ -18,7 +18,6 @@ export type ProductDraft = {
   badge: string;
   desc: string;
   shipping: string;
-  pointsRate: string;
   showOnHome: boolean;
   stockEdited: boolean;
   images: string[];
@@ -47,7 +46,6 @@ export function draftFor(product: Product | undefined, taxonomy: Taxonomy): Prod
     badge: p?.badge || '',
     desc: p?.desc || '',
     shipping: p?.shipping || '',
-    pointsRate: p?.pointsRate ? String(p.pointsRate) : '',
     showOnHome: p?.showOnHome ?? true,
     stockEdited: false,
     images: p?.images?.length ? [...p.images] : p?.img ? [p.img] : [],
@@ -103,13 +101,6 @@ export function validateDraft(
     draft.options.some((o) => o.add && (!Number.isSafeInteger(number(o.add)) || number(o.add) < 0))
   )
     return 'Сонголтын нэмэлт үнийг 0 буюу түүнээс их бүхэл тоогоор оруулна уу.';
-  if (
-    draft.pointsRate &&
-    (!Number.isFinite(number(draft.pointsRate)) ||
-      number(draft.pointsRate) < 0 ||
-      number(draft.pointsRate) > 100)
-  )
-    return 'Урамшууллын хувь 0–100 байна.';
   return '';
 }
 export function mergeDraft(draft: ProductDraft, products: Product[], id: number | null): Product[] {
@@ -139,7 +130,6 @@ export function mergeDraft(draft: ProductDraft, products: Product[], id: number 
     badge: draft.badge.trim(),
     desc: draft.desc.trim(),
     shipping: draft.shipping.trim(),
-    pointsRate: num(draft.pointsRate),
     showOnHome: draft.showOnHome,
     images: [...draft.images],
     img: draft.images[0] || '',

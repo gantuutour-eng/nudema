@@ -131,3 +131,17 @@ test('QA17/19 stale edits preserve simultaneous sales, merge distinct fields and
   await assert.rejects(saveProducts(f.db,[current,{...list[1],draft:false}],list),{status:400});
   f.db.sqlite.close();
 });
+
+test('legacy reward rates are ignored on catalogue reads, edits and deletes', async () => {
+  const f = await fixture();
+  const legacy = [{...product,pointsRate:2}];
+  await f.db.prepare("UPDATE app_state SET value=? WHERE name='products'").bind(JSON.stringify(legacy)).run();
+  const {saveProducts} = await import('./functions/_inventory.js');
+  const state = await f.lib.readState(f.db,['products']);
+  assert.deepEqual(state.data.products,[product]);
+  const changed = await saveProducts(f.db,[{...product,price:120,pointsRate:7}],legacy);
+  assert.deepEqual(changed,[{...product,price:120}]);
+  await saveProducts(f.db,[],changed);
+  assert.deepEqual(catalog(f),[]);
+  f.db.sqlite.close();
+});

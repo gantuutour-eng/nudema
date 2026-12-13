@@ -33,7 +33,7 @@ for (const status of [401, 404, 503]) test(`account HTTP ${status} displays logi
 });
 
 test('signed-in account still displays the real customer profile', async () => {
-  const node = await account(() => Promise.resolve({ user: { name: 'QA', email: 'qa@example.invalid' }, orders: [], stats: { orders: 0, spent: 0, points: 0 } }));
+  const node = await account(() => Promise.resolve({ user: { name: 'QA', email: 'qa@example.invalid' }, orders: [], stats: { orders: 0, spent: 0 } }));
   assert.equal(node('profileSection').classList.contains('hidden'), false);
   assert.equal(node('loginSection').classList.contains('hidden'), true);
   assert.equal(node('accountName').textContent, 'QA');

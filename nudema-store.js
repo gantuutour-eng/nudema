@@ -114,17 +114,17 @@
     // detailBlocks: дэлгэрэнгүй хуудасны блокууд
     //   { id, type: 'text'|'divider'|'image'|'video'|'imageText'|'textImage'|'twoImages', ... }
     // cat: нүүр хуудасны "Шилдэг" табны түлхүүр (set/cleanser/toner/serum)
-    // shipping / pointsRate / options — админд оруулсан үед л дэлгэрэнгүй хуудсанд гарна.
+    // shipping / options — админд оруулсан үед л дэлгэрэнгүй хуудсанд гарна.
     // options: [{ label, add }] — "Багцын хэмжээ" сонголт. Хоосон бол тэр хэсэг харагдахгүй.
     products: [
-      { id: 1, title: 'Гүн чийгшлийн арьс арчилгааны багц', cat: 'set', category: 'Арьс арчилгааны багц', badge: 'Гишүүн', price: 93500, original: 135000, stock: 142, rating: '4.8', count: '27,317', sold: 1204, showOnHome: true, bg: '#4b3fb0', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', pointsRate: 2, options: [{ label: 'Стандарт (1 багц)', add: 0 }, { label: 'Их хэмжээ', add: 22000 }, { label: 'Бэлэг багц', add: 35000 }] },
-      { id: 2, title: 'Тайвшруулах чийгшүүлэгч тонер 750мл', cat: 'toner', category: 'Тонер / Эссенс', badge: '', price: 47000, original: 65000, stock: 88, rating: '4.8', count: '1,252', sold: 892, showOnHome: true, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', pointsRate: 2, options: [] },
-      { id: 3, title: 'Амин С гэрэлтүүлэг серум 50мл', cat: 'serum', category: 'Серум / Тос', badge: 'Шинэ', price: 58900, original: 93000, stock: 24, rating: '4.8', count: '1,846', sold: 674, showOnHome: false, bg: '#3f6bb0', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', pointsRate: 2, options: [] },
-      { id: 4, title: 'Шөнийн нөхөн сэргээх крем 200мл', cat: 'serum', category: 'Крем', badge: 'Vegan', price: 52800, original: 76000, stock: 0, rating: '4.9', count: '1,614', sold: 521, showOnHome: true, bg: '#5a3fb0', img: '', desc: '', ingredients: '', shipping: '', pointsRate: 0, options: [] },
-      { id: 5, title: 'Зөөлөн цэвэрлэгч тос 750мл', cat: 'cleanser', category: 'Цэвэрлэгч', badge: '', price: 38000, original: 52000, stock: 210, rating: '4.8', count: '17,317', sold: 468, showOnHome: false, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: '', pointsRate: 0, options: [] },
-      { id: 6, title: 'Ретинол шөнийн нөхөн серум', cat: 'serum', category: 'Серум / Тос', badge: '', price: 64000, original: 89000, stock: 46, rating: '4.7', count: '963', sold: 344, showOnHome: false, bg: '#5a3fb0', img: '', desc: '', ingredients: '', shipping: '', pointsRate: 0, options: [] },
-      { id: 7, title: 'Хиалуроны чийгийн эссенс', cat: 'toner', category: 'Тонер / Эссенс', badge: '', price: 49500, original: 68000, stock: 17, rating: '4.8', count: '1,104', sold: 287, showOnHome: false, bg: '#3f6bb0', img: '', desc: '', ingredients: '', shipping: '', pointsRate: 0, options: [] },
-      { id: 8, title: 'Наранаас хамгаалах SPF50+ тос', cat: 'cleanser', category: 'Нар хамгаалалт', badge: '', price: 42000, original: 58000, stock: 133, rating: '4.9', count: '2,208', sold: 265, showOnHome: true, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: '', pointsRate: 0, options: [] },
+      { id: 1, title: 'Гүн чийгшлийн арьс арчилгааны багц', cat: 'set', category: 'Арьс арчилгааны багц', badge: 'Гишүүн', price: 93500, original: 135000, stock: 142, rating: '4.8', count: '27,317', sold: 1204, showOnHome: true, bg: '#4b3fb0', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', options: [{ label: 'Стандарт (1 багц)', add: 0 }, { label: 'Их хэмжээ', add: 22000 }, { label: 'Бэлэг багц', add: 35000 }] },
+      { id: 2, title: 'Тайвшруулах чийгшүүлэгч тонер 750мл', cat: 'toner', category: 'Тонер / Эссенс', badge: '', price: 47000, original: 65000, stock: 88, rating: '4.8', count: '1,252', sold: 892, showOnHome: true, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', options: [] },
+      { id: 3, title: 'Амин С гэрэлтүүлэг серум 50мл', cat: 'serum', category: 'Серум / Тос', badge: 'Шинэ', price: 58900, original: 93000, stock: 24, rating: '4.8', count: '1,846', sold: 674, showOnHome: false, bg: '#3f6bb0', img: '', desc: '', ingredients: '', shipping: 'Үнэгүй хүргэлт · 2–3 хоног', options: [] },
+      { id: 4, title: 'Шөнийн нөхөн сэргээх крем 200мл', cat: 'serum', category: 'Крем', badge: 'Vegan', price: 52800, original: 76000, stock: 0, rating: '4.9', count: '1,614', sold: 521, showOnHome: true, bg: '#5a3fb0', img: '', desc: '', ingredients: '', shipping: '', options: [] },
+      { id: 5, title: 'Зөөлөн цэвэрлэгч тос 750мл', cat: 'cleanser', category: 'Цэвэрлэгч', badge: '', price: 38000, original: 52000, stock: 210, rating: '4.8', count: '17,317', sold: 468, showOnHome: false, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: '', options: [] },
+      { id: 6, title: 'Ретинол шөнийн нөхөн серум', cat: 'serum', category: 'Серум / Тос', badge: '', price: 64000, original: 89000, stock: 46, rating: '4.7', count: '963', sold: 344, showOnHome: false, bg: '#5a3fb0', img: '', desc: '', ingredients: '', shipping: '', options: [] },
+      { id: 7, title: 'Хиалуроны чийгийн эссенс', cat: 'toner', category: 'Тонер / Эссенс', badge: '', price: 49500, original: 68000, stock: 17, rating: '4.8', count: '1,104', sold: 287, showOnHome: false, bg: '#3f6bb0', img: '', desc: '', ingredients: '', shipping: '', options: [] },
+      { id: 8, title: 'Наранаас хамгаалах SPF50+ тос', cat: 'cleanser', category: 'Нар хамгаалалт', badge: '', price: 42000, original: 58000, stock: 133, rating: '4.9', count: '2,208', sold: 265, showOnHome: true, bg: '#f4f5f3', img: '', desc: '', ingredients: '', shipping: '', options: [] },
     ],
     // Ангилал ба таг — админаас нэмэх/засах/устгах боломжтой.
     // Ангилал нь нүүр хуудасны "Хамгийн эрэлттэй" табыг мөн тодорхойлно.
@@ -175,7 +175,7 @@
       slides: [
         { id: 1, img: '', line1: 'Энэ зун арьсаа хамгаал!', sub: 'Хамгийн ихдээ 58% хямдрал' },
         { id: 2, img: '', line1: 'Гүн чийгшлийн шинэ шугам', sub: '72 цагийн чийгшил баталгаа' },
-        { id: 3, img: '', line1: 'Гишүүдэд ~46% хямдрал', sub: 'Зөвхөн албан ёсны дэлгүүрт' },
+        { id: 3, img: '', line1: 'Арьс арчилгааны багц', sub: 'Зөвхөн албан ёсны дэлгүүрт' },
       ],
     },
     statuses: {},

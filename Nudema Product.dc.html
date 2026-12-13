@@ -34,7 +34,7 @@
 <meta name="apple-mobile-web-app-title" content="Nudema">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/apple-touch-icon.png">
 <link rel="stylesheet" href="/pwa-install.css?v=20261116-r3">
-<script src="/nudema-store.js?v=20261213-r4"></script>
+<script src="/nudema-store.js?v=20261213-r5"></script>
 <script defer src="/pwa-install.js?v=20261116-r3"></script>
 <script src="/storefront-policy.js?v=20261213-r1"></script>
 </head>
@@ -53,7 +53,7 @@
 </style>
 <link rel="stylesheet" href="/responsive.css?v=20261116-r2">
 <script src="/image-slot.js?v=20261116-r2"></script>
-<script src="/nudema-store.js?v=20261213-r4"></script>
+<script src="/nudema-store.js?v=20261213-r5"></script>
 <script src="/nudema-cart.js?v=20261116-r2"></script>
 <link rel="stylesheet" href="/user-ui.css?v=20261116-r4">
 <script src="/user-ui.js?v=20261117-r9"></script>
@@ -134,9 +134,6 @@
         </sc-if>
         <sc-if value="{{ hasShipping }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;justify-content:space-between;gap:18px;"><span style="color:#8a938c;">Хүргэлтийн мэдээлэл</span><span style="color:#3a423c;text-align:right;">{{ shippingLine }}</span></div>
-        </sc-if>
-        <sc-if value="{{ hasPoints }}" hint-placeholder-val="{{ true }}">
-          <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Гишүүний оноо (төлсний дараа)</span><span style="color:#3a423c;">{{ points }} оноо ({{ pointsRate }})</span></div>
         </sc-if>
         <div style="display:flex;justify-content:space-between;"><span style="color:#8a938c;">Нөөц</span><span style="{{ stockStyle }}">{{ stockLabel }}</span></div>
       </div>
@@ -658,12 +655,9 @@ class Component extends DCLogic {
       deliveryHint,
       hasDeliveryHint: !!deliveryHint,
       payableTotal: fmt(delivery.total),
-      // Барааны хүргэлтийн нэмэлт тэмдэглэл ба урамшуулал
+      // Барааны хүргэлтийн нэмэлт тэмдэглэл
       hasShipping: !!String(product.shipping || '').trim(),
       shippingLine: String(product.shipping || '').trim(),
-      hasPoints: true,
-      pointsRate: '2%',
-      points: money(Math.floor(delivery.total * 0.02)),
       stock,
       inStock: inStock && (!hasOptions || oi >= 0),
       soldOut: !inStock,
