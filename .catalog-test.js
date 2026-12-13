@@ -95,7 +95,7 @@ test('legacy categories migrate without losing products; all departments remain 
 });
 
 for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
-  test(`${file}: category → medical product → edit preserves metadata → customer search/detail`, () => {
+  test(`${file}: category → medical product → edit preserves metadata → customer search/detail`, async () => {
     const env = environment(), { store } = env, admin = component(env, file);
     admin.reload();
     admin.startTaxEdit('categories', -1);
@@ -108,7 +108,7 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     assert.equal(admin.form().category, 'Анхны тусламж');
     assert.equal(admin.form().productType, 'medical');
     admin.updForm({ title: 'Ариун боолт TEST', price: '4,500', stock: '12', sku: 'MED-001', brand: 'Test Brand', manufacturer: 'Test Maker', country: 'KR', unit: 'хайрцаг', expiryDate: '2028-12-31', specifications: [{ name: 'Бүртгэлийн дугаар', value: 'TEST-123' }] });
-    admin.saveProduct();
+    await admin.saveProduct();
     assert.equal(admin.state.formError, '');
     let product = store.read('products').find(p => p.sku === 'MED-001');
     assert.ok(product);
@@ -117,7 +117,7 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     admin.openEditProduct(product.id);
     assert.equal(admin.form().manufacturer, 'Test Maker');
     admin.updForm({ title: 'Ариун боолт TEST edited' });
-    admin.saveProduct();
+    await admin.saveProduct();
     product = store.read('products').find(p => p.sku === 'MED-001');
     assert.equal(product.expiryDate, '2028-12-31');
     assert.equal(store.catalog.productInfo(product).some(s => s.name === 'Бүртгэлийн дугаар' && s.value === 'TEST-123'), true);
@@ -129,12 +129,12 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     admin.setState({ q: 'MED-001', pDepartment: 'Эмнэлгийн хэрэгсэл' });
     assert.equal(admin.renderVals().productList.length, 1);
     admin.setState({ q: '', pDepartment: '' });
-    admin.setState({ form: { ...admin.blankForm(), title: 'Duplicate', price: '100', stock: '1', sku: 'med-001' }, editId: null });
-    admin.saveProduct();
+    admin.setState({ form: { ...admin.blankForm(), title: 'Duplicate', price: '100', stock: '1', sku: 'med-001' }, editId: null, productSaved: false });
+    await admin.saveProduct();
     assert.match(admin.state.formError, /SKU/);
-    admin.updForm({ sku: '', price: '-100' }); admin.saveProduct(); assert.ok(admin.state.formError);
-    admin.updForm({ price: '100', stock: '1.5' }); admin.saveProduct(); assert.ok(admin.state.formError);
-    admin.updForm({ stock: '0', category: 'Missing' }); admin.saveProduct(); assert.ok(admin.state.formError);
+    admin.updForm({ sku: '', price: '-100' }); await admin.saveProduct(); assert.ok(admin.state.formError);
+    admin.updForm({ price: '100', stock: '1.5' }); await admin.saveProduct(); assert.ok(admin.state.formError);
+    admin.updForm({ stock: '0', category: 'Missing' }); await admin.saveProduct(); assert.ok(admin.state.formError);
   });
 }
 

@@ -213,7 +213,10 @@
                     <p style="{{ d.textStyle }}">{{ d.text }}</p>
                   </sc-if>
                   <sc-if value="{{ d.isImage }}" hint-placeholder-val="{{ false }}">
-                    <img src="{{ d.img }}" alt="{{ title }}" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;min-height:80px;border-radius:14px;">
+                    <picture>
+                      <sc-if value="{{ d.hasMobileImg }}" hint-placeholder-val="{{ false }}"><source media="(max-width: 767px)" srcset="{{ d.mobileImg }}"></sc-if>
+                      <img src="{{ d.img }}" alt="{{ title }}" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;min-height:80px;border-radius:14px;">
+                    </picture>
                   </sc-if>
                   <sc-if value="{{ d.isVideo }}" hint-placeholder-val="{{ false }}">
                     <div style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#e4e7e3;">
@@ -530,7 +533,7 @@ class Component extends DCLogic {
         if (b.type === 'video') return !!this.toEmbed(b.url);
         if (b.type === 'twoImages') return !!(b.img || b.img2);
         if (b.type === 'imageText' || b.type === 'textImage') return !!(b.img || String(b.text || '').trim());
-        return !!b.img;
+        return !!(b.img || (b.type === 'image' && b.mobileImg));
       })
       .map(b => ({
         isText: b.type === 'text',
@@ -541,7 +544,9 @@ class Component extends DCLogic {
         isTextImage: b.type === 'textImage',
         isTwoImages: b.type === 'twoImages',
         text: b.text || '',
-        img: b.img || '',
+        img: b.img || (b.type === 'image' && b.mobileImg) || '',
+        mobileImg: b.mobileImg || '',
+        hasMobileImg: b.type === 'image' && !!b.mobileImg,
         img2: b.img2 || '',
         embed: b.type === 'video' ? this.toEmbed(b.url) : '',
         textStyle: `font-size:15px;line-height:1.9;color:#5c6660;margin:0;text-align:${b.align === 'center' ? 'center' : 'left'};white-space:pre-wrap;`,

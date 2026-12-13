@@ -6,3 +6,8 @@
 .catalog-panel .catalog-danger{color:#b63131;border-color:#efcaca;background:#fff}.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .catalog-preview{background:#fff5db;color:#725414;padding:10px 16px;font-size:12px;line-height:1.6}.catalog-group-select{margin:8px 0 14px;font-size:13px;max-width:400px}
 @media(max-width:600px){.catalog-panel{padding:16px}.catalog-grid{grid-template-columns:1fr}.catalog-row input{width:100%;flex-basis:100%}}
+
+.catalog-image-variant{margin:12px 0;padding:12px;border:1px solid #dce6eb;border-radius:9px}
+.catalog-image-variant label,.catalog-image-variant input{display:block;font-size:13px}
+.catalog-image-variant input{margin-top:8px;max-width:100%}
+.catalog-image-variant img{display:block;margin:8px 0;max-width:100%;max-height:140px;object-fit:contain}

@@ -110,3 +110,52 @@ test('legacy empty taxonomy is reconstructed from existing product categories wi
   const { store } = remoteStore(async () => Response.json({ identity: owner, data: { products, taxonomy: { categories: [], badges: [] } } }));
   await store.sync(); assert.equal(store.read('taxonomy').categories[0], 'Арьс арчилгааны багц');
 });
+
+for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
+  test(`${file}: product submit locks until server confirms, then uses server values`, async () => {
+    let settle, calls = 0, saved;
+    const previous = [{ id: 40, title: 'Other' }];
+    const { admin } = component(file, {
+      catalog: { validateProduct: () => '', productFields: () => ({}) },
+      nextId: () => 41,
+      saveProductsAsync: next => { calls++; saved = next; return new Promise(resolve => { settle = resolve; }); },
+      read: key => key === 'products' ? saved : [],
+    });
+    admin.taxonomy = () => ({});
+    admin.state.products = previous;
+    admin.state.form = { title: 'Serum', price: '110000', stock: '0', desc: '', detailBlocks: [{ type: 'image', img: '/desktop.webp', mobileImg: '/mobile.webp' }] };
+    const attempt = admin.saveProduct();
+    await admin.saveProduct();
+    assert.equal(calls, 1);
+    assert.equal(admin.state.productSaving, true);
+    assert.equal(admin.state.products, previous);
+    assert.equal(saved[0].detailBlocks[0].mobileImg, '/mobile.webp');
+    settle(true);
+    await attempt;
+    assert.equal(admin.state.productSaving, false);
+    assert.equal(admin.state.productSaved, true);
+    assert.equal(admin.state.products[0].id, 41);
+    await admin.saveProduct();
+    assert.equal(calls, 1);
+  });
+  test(`${file}: product failure stays in the editor and permits explicit retry`, async () => {
+    let calls = 0;
+    const { admin, store } = component(file, {
+      catalog: { validateProduct: () => '', productFields: () => ({}) },
+      nextId: () => 41,
+      saveProductsAsync: async () => (++calls > 1),
+    });
+    store.remoteStatus.error = 'Server has not acknowledged this product';
+    admin.taxonomy = () => ({});
+    admin.state.pView = 'new';
+    admin.state.form = { title: 'Serum', price: '110000', stock: '0', desc: '' };
+    await admin.saveProduct();
+    assert.equal(admin.state.productSaving, false);
+    assert.equal(admin.state.pView, 'new');
+    assert.equal(admin.state.form.title, 'Serum');
+    assert.equal(admin.state.formError, store.remoteStatus.error);
+    await admin.saveProduct();
+    assert.equal(calls, 2);
+    assert.equal(admin.state.productSaved, true);
+  });
+}
