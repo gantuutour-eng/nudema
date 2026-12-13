@@ -161,3 +161,18 @@ test('mobile installation previews use both local launch photos', () => {
     assert.equal(fs.readFileSync('.' + shot.src).readUInt16BE(0), 0xffd8);
   }
 });
+
+test('homepage link previews expose a public JPEG before any scripts run', () => {
+  for (const file of ['index.html', 'Nudema Mongolia.dc.html', 'Nudema Mobile.dc.html']) {
+    const head = fs.readFileSync(file, 'utf8').split(/<script|<\/head>/i)[0];
+    const tags = [...head.matchAll(/<meta property="og:image" content="([^"]+)"/g)];
+    assert.equal(tags.length, 1, file);
+    const url = new URL(tags[0][1]);
+    assert.equal(url.origin, 'https://nudema-mongolia.com');
+    assert.match(url.pathname, /^\/assets\/brand\/.+\.jpg$/);
+    assert.equal(fs.readFileSync('.' + url.pathname).readUInt16BE(0), 0xffd8);
+    assert.match(head, /property="og:image:width" content="1200"/);
+    assert.match(head, /property="og:image:height" content="630"/);
+    assert.ok(head.includes('name="twitter:image" content="' + url.href + '"'));
+  }
+});
