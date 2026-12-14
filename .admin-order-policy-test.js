@@ -97,3 +97,61 @@ for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(
   admin.setState({orders:[{...order,items:[{pid:1,qty:1}]}]});
   assert.match(rows()[0].items[0][mobile?'name':'title'],/шалгах/);
 });
+
+test('shipping amounts preserve whole MNT and reject ambiguous or unsafe input', () => {
+  for (const input of ['5000', '5,000.00', '5 000₮', '5,000 ₮', 5000]) assert.equal(policy.shippingAmount(input),5000);
+  for (const input of ['-5000','5,0','5000.01','5e3','123₮456','9007199254740992']) assert.equal(policy.shippingAmount(input),null);
+  assert.equal(policy.shippingAmount(''),0);
+});
+
+test('admin settings API rejects invalid prices before persisting', async () => {
+  const db = require('./.test-db.cjs')();
+  const {onRequestPut} = await import('./functions/api/admin/store/[name].js');
+  const save = shippingFee => onRequestPut({env:{DB:db},params:{name:'settings'},
+    request:new Request('https://example.invalid/api/admin/store/settings',
+      {method:'PUT',body:JSON.stringify({value:{shippingFee,freeThreshold:'50,000₮'}})})});
+  assert.equal((await save('5,000₮')).status,200);
+  for (const input of [-1,'5,000.00','5000.50','wrong']) assert.equal((await save(input)).status,400);
+  const row = await db.prepare("SELECT value FROM app_state WHERE name='settings'").first();
+  assert.equal(JSON.parse(row.value).shippingFee,'5,000₮');
+  db.sqlite.close();
+});
+
+test('member ID survives contact changes, guests without contact stay separate', () => {
+  assert.equal(policy.customerKey({customerId:'a',phone:'1'}),policy.customerKey({customerId:'a',phone:'2'}));
+  assert.notEqual(policy.customerKey({customerId:'a'}),policy.customerKey({customerId:'b'}));
+  assert.notEqual(policy.customerKey({no:'a'}),policy.customerKey({no:'b'}));
+  assert.equal(policy.customerKey({phone:'+976 9911-2233'}),policy.customerKey({phone:'99112233'}));
+});
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) {
+  test(file+' separates namesakes, groups product variants and blocks draft promotion', () => {
+    const admin = component(file), mobile = file.includes('Mobile');
+    const order = (no, phone, unit, optionLabel, status='paid') => ({
+      no, phone, status, customer:'Sam', email:no+'@example.invalid', date:'2027-02-01', total:unit,
+      items:[{pid:1,title:'Roll',category:'Care',qty:1,unit,optionLabel}]
+    });
+    admin.setState({products:[{id:1,title:'Roll',stock:10,price:65000,draft:true,showOnHome:false}],
+      orders:[order('A','99112233',95000,'7'),order('B','99112234',70000,'5'),order('C','99112235',70000,'5','pending')]});
+    const v = admin.renderVals();
+    assert.equal(v.topProducts.length,1);
+    assert.equal(v.topProducts[0][mobile?'name':'title'],'Roll');
+    assert.equal(v.topProducts[0][mobile?'price':'revenue'],'₮ 165,000');
+    assert.equal(v.productList[0].homeLabel,'Ноорог');
+    admin.toggleHome(1);
+    assert.equal(admin.products()[0].showOnHome,false);
+    if (mobile) return;
+    assert.equal(v.customers.length,3);
+    assert.equal(v.categories[0].amount,'₮ 165,000');
+    for (const value of ['9911-2234','B@example.invalid']) {
+      v.onSearch({target:{value}});
+      const rows=admin.renderVals().customers;
+      assert.equal(rows.length,1);
+      assert.equal(rows[0].spent,'₮ 70,000');
+    }
+    admin.setState({q:'missing',fromDate:'2026-01-01',toDate:'2026-01-02'});
+    assert.equal(admin.renderVals().noCustomers,true);
+    v.goPending();
+    assert.equal(admin.renderVals().ordersFull[0].no,'C');
+  });
+}

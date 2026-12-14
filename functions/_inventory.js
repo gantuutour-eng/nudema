@@ -25,6 +25,10 @@ export async function saveProducts(db, incoming, base, taxonomy) {
   const original = byId(base || []), live = byId(snapshot.products), submitted = byId(incoming);
   const products = incoming.flatMap(p => {
     const id = String(p.id), old = original.get(id), current = live.get(id);
+    // Category-only saves must preserve unrelated product fields.
+    if (!taxonomy && p.draft && p.showOnHome && (!old?.draft || !old.showOnHome)) {
+      p = { ...p, showOnHome: false };
+    }
     if (!old) {
       if (current) throw conflict();
       if (!p.draft && !publishable(p)) throw inventoryError('Гол зураг болон тайлбар оруулна уу.',400);

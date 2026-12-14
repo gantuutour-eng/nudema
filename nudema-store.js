@@ -381,6 +381,7 @@
         return { value: String(rank), label: rank ? String(rank) : 'Автоматаар', selected: rank === homePriority(f) ? 'selected' : '' };
       }),
       onHomePriority: function (event) {
+        if (f.draft) return;
         var rank = Number(event.target.value);
         c.updForm({ homePriority: rank, showOnHome: rank > 0 || !!f.showOnHome });
       },
@@ -719,7 +720,7 @@
   var updateOrderStatus = function (no, status, returns) {
     return queueSave({ name: 'orders', url: '/api/admin/orders/' + encodeURIComponent(no), method: 'PATCH', body: JSON.stringify({ status: status, returns: returns }),
       commit: function (revision, body) {
-        var orders = read('orders').map(function (o) { return o.no === no ? body.order : o; });
+        var orders = read('orders').map(function (o) { return o.no === no ? { ...body.order, customerId: o.customerId } : o; });
         var statuses = Object.assign({}, read('statuses')); statuses[no] = body.order.status;
         var values = { orders: orders, statuses: statuses }; if (body.products) values.products = body.products;
         return cacheValues(values, revision);

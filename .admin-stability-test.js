@@ -235,3 +235,14 @@ for (const file of ['Nudema Admin.dc.html', 'Nudema Admin Mobile.dc.html']) {
     assert.match(admin.state.formError, /Блок 1/);
   });
 }
+
+test('status updates keep the joined member identifier for customer totals', async () => {
+  const {store} = remoteStore(async url => url === '/api/admin/state'
+    ? Response.json({identity:owner,data:{orders:[{no:'A',customerId:'member',status:'pending'}],statuses:{}}})
+    : Response.json({ok:true,order:{no:'A',status:'paid'}}));
+  await store.sync();
+  assert.equal(await store.updateOrderStatus('A','paid'),true);
+  const [order] = store.read('orders');
+  assert.equal(order.status,'paid');
+  assert.equal(order.customerId,'member');
+});

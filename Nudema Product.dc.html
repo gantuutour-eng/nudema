@@ -52,6 +52,43 @@
   body { font-family: 'Manrope', -apple-system, sans-serif; color: #1a1c1a; background: #fff; -webkit-font-smoothing: antialiased; }
   a { color: inherit; text-decoration: none; }
   a:hover { color: #1e46c8; }
+  .pd-actions > button { flex:1; height:56px; border-radius:6px; font-family:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+  .pd-actions > button.pd-buy { background:var(--nd-lime,#b7ed30); color:#192009; border:0; }
+  .pd-actions > button.pd-add-cart { background:white; color:#282a22; border:1px solid #c9cec0; }
+  html:has(.pd-sheet[open]) { overflow:hidden; }
+  .pd-sheet { width:min(100%,480px); max-width:100%; max-height:90vh; max-height:90dvh; margin:auto; padding:0; border:0; border-radius:20px; color:#20211d; overscroll-behavior:contain; }
+  .pd-sheet::backdrop { background:rgba(15,18,10,.48); }
+  .pd-sheet[open] { display:flex; flex-direction:column; }
+  .pd-sheet header,.pd-sheet-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .pd-sheet header { padding:12px 14px 8px 20px; }
+  .pd-sheet h2 { margin:0; font-size:19px; letter-spacing:-.4px; }
+  .pd-sheet button { font:inherit; color:inherit; background:white; border:0; cursor:pointer; min-height:44px; min-width:44px; }
+  .pd-sheet header button { font-size:26px; }
+  .pd-sheet-body { padding:0 20px 16px; overflow-y:auto; overscroll-behavior:contain; }
+  .pd-sheet-product { display:flex; align-items:center; gap:12px; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+  .pd-sheet-product img { width:62px; height:62px; border-radius:8px; object-fit:cover; }
+  .pd-sheet-product strong { display:block; margin-top:4px; font-size:16px; }
+  .pd-sheet-options { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0; }
+  .pd-sheet-options button { padding:9px 12px; border-radius:10px; border:1px solid #ddd; font-size:14px; overflow-wrap:anywhere; }
+  .pd-sheet-options button[aria-pressed=true] { background:#f3fbdc; border-color:#65871a; color:#405a09; font-weight:700; }
+  .pd-sheet-row { font-size:14px; margin-top:10px; }
+  .pd-sheet-step { display:flex; align-items:center; border:1px solid #ddd; border-radius:10px; overflow:hidden; }
+  .pd-sheet-step button { font-size:20px; }
+  .pd-sheet-step span { min-width:26px; text-align:center; font-weight:700; }
+  .pd-sheet-step button:disabled { color:#aaa; cursor:default; }
+  .pd-sheet-bottom { border-top:1px solid #eee; padding:6px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .pd-sheet-bottom strong { font-size:22px; color:#466508; }
+  .pd-sheet-bottom .pd-confirm { display:grid; place-items:center; width:100%; height:50px; margin-top:14px; border-radius:8px; background:var(--nd-lime,#b7ed30); color:#192009; font-weight:800; }
+  .pd-sheet-bottom button.pd-confirm:disabled { background:#eee; color:#666; cursor:default; }
+  @media(max-width:820px) {
+    .pd-actions > button { height:48px; font-size:14px; }
+    .pd-actions > button.pd-add-cart { flex:0 0 56px; }
+    .pd-sheet { margin:auto auto 0; border-radius:20px 20px 0 0; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .pd-sheet[open] { animation:pd-rise .2s ease-out; }
+    @keyframes pd-rise { from { transform:translateY(40px); opacity:.5; } }
+  }
 </style>
 <link rel="stylesheet" href="/responsive.css?v=20261116-r2">
 <script src="/image-slot.js?v=20261116-r2"></script>
@@ -146,7 +183,7 @@
           <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:#3a423c;">Сонголт</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <sc-for list="{{ options }}" as="o" hint-placeholder-count="3">
-              <button onClick="{{ o.onClick }}" style="{{ o.style }}">{{ o.label }}</button>
+              <button aria-pressed="{{ o.selected }}" onClick="{{ o.onClick }}" style="{{ o.style }}">{{ o.label }}</button>
             </sc-for>
           </div>
         </div>
@@ -180,11 +217,15 @@
 
       <!-- buttons -->
       <div class="pd-actions" style="margin-top:44px;display:flex;gap:12px;">
-        <sc-if value="{{ inStock }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ canPurchase }}" hint-placeholder-val="{{ true }}">
           <a class="pd-add-cart" aria-label="Сагсанд нэмэх" href="{{ cartHref }}" style="flex:1;height:56px;line-height:56px;text-align:center;border:1px solid #00b6d4;border-radius:12px;background:#fff;color:#00b6d4;font-size:16px;font-weight:800;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Сагсанд нэмэх</span></a>
         </sc-if>
-        <sc-if value="{{ inStock }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ canPurchase }}" hint-placeholder-val="{{ true }}">
           <a class="pd-buy" href="{{ checkoutHref }}" style="flex:1;height:56px;line-height:56px;text-align:center;border:none;border-radius:12px;background:#00b6d4;color:#fff;font-size:16px;font-weight:800;">Худалдан авах</a>
+        </sc-if>
+        <sc-if value="{{ needsOption }}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="pd-add-cart" aria-label="Сагсанд нэмэх" aria-haspopup="dialog" onClick="{{ openCartOptions }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Сагсанд нэмэх</span></button>
+          <button type="button" class="pd-buy" aria-haspopup="dialog" onClick="{{ openBuyOptions }}">Худалдан авах</button>
         </sc-if>
         <sc-if value="{{ soldOut }}" hint-placeholder-val="{{ false }}">
           <span style="flex:1;height:56px;line-height:56px;text-align:center;border:none;border-radius:12px;background:#eceff6;color:#9aa39c;font-size:16px;font-weight:800;cursor:not-allowed;">Дууссан</span>
@@ -192,6 +233,45 @@
       </div>
     </div>
   </section>
+
+  <sc-if value="{{ showOptionSheet }}" hint-placeholder-val="{{ false }}">
+    <dialog class="pd-sheet" aria-labelledby="pd-sheet-heading" onClick="{{ sheetBackdrop }}">
+      <header>
+        <h2 id="pd-sheet-heading">Сонголтоо хийнэ үү</h2>
+        <button type="button" aria-label="Хаах" onClick="{{ closeSheet }}">×</button>
+      </header>
+      <div class="pd-sheet-body">
+        <div class="pd-sheet-product">
+          <sc-if value="{{ hasImg }}" hint-placeholder-val="{{ false }}"><img src="{{ img }}" alt=""></sc-if>
+          <div>{{ title }}<strong>{{ price }}</strong></div>
+        </div>
+        <div class="pd-sheet-options" role="group" aria-label="Сонголт">
+          <sc-for list="{{ options }}" as="o" hint-placeholder-count="0">
+            <button type="button" aria-pressed="{{ o.selected }}" onClick="{{ o.onClick }}">{{ o.label }}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ optionDescription }}" hint-placeholder-val="{{ false }}"><p class="pd-option-description">{{ optionDescription }}</p></sc-if>
+        <div class="pd-sheet-row">Тоо ширхэг
+          <div class="pd-sheet-step">
+            <button type="button" aria-label="Тоо ширхэг хасах" disabled="{{ qtyMin }}" onClick="{{ dec }}">−</button>
+            <span>{{ qty }}</span>
+            <button type="button" aria-label="Тоо ширхэг нэмэх" disabled="{{ qtyCapped }}" onClick="{{ inc }}">+</button>
+          </div>
+        </div>
+        <div class="pd-sheet-row"><span>Барааны дүн</span><b>{{ lineTotal }}</b></div>
+        <div class="pd-sheet-row"><span>Хүргэлт</span><b>{{ deliveryLabel }}</b></div>
+      </div>
+      <div class="pd-sheet-bottom">
+        <div class="pd-sheet-row" aria-live="polite"><b>Нийт төлбөр</b><strong>{{ payableTotal }}</strong></div>
+        <sc-if value="{{ needsOption }}" hint-placeholder-val="{{ false }}">
+          <button type="button" disabled="{{ needsOption }}" class="pd-confirm">{{ sheetLabel }}</button>
+        </sc-if>
+        <sc-if value="{{ canPurchase }}" hint-placeholder-val="{{ false }}">
+          <a class="pd-confirm" href="{{ sheetHref }}" onClick="{{ closeSheet }}">{{ sheetLabel }}</a>
+        </sc-if>
+      </div>
+    </dialog>
+  </sc-if>
 
   <!-- detail tabs -->
   <section style="border-top:1px solid #eee;">
@@ -328,6 +408,15 @@
 class Component extends DCLogic {
   // Класс талбар биш constructor — хуучин хөтчүүд класс талбарыг ойлгодоггүй.
   constructor(props) { super(props); this.state = { qty: 1, option: null, tab: 'detail', detailCount: 3 }; }
+
+  openSheet(action) {
+    this.setState({ sheetAction: action });
+    const sheet = document.querySelector('.pd-page .pd-sheet');
+    if (sheet && !sheet.open) {
+      sheet.showModal();
+      sheet.querySelector('.pd-sheet-body').scrollTop = 0;
+    }
+  }
 
   componentDidMount() {
     this.reload();
@@ -560,6 +649,7 @@ class Component extends DCLogic {
     const options = optionDefs.map((o, i) => ({
       // Нэмэлт төлбөрийг шошгон дээр автоматаар харуулна
       label: Number(o.add) > 0 ? `${o.label} (+${money(o.add)}₮)` : o.label,
+      selected: oi === i ? 'true' : 'false',
       onClick: () => this.setState({ option: o.label, shot: 0 }),
       style: `border:1px solid ${oi === i ? '#00b6d4' : '#d7ddd7'};background:${oi === i ? '#eaeefe' : '#fff'};color:${oi === i ? '#00b6d4' : '#5c6660'};font-family:inherit;font-size:13px;font-weight:${oi === i ? 700 : 500};padding:11px 16px;border-radius:10px;cursor:pointer;`,
     }));
@@ -573,6 +663,11 @@ class Component extends DCLogic {
     const unit = product.price + optionAdd;
     const total = unit * qty;
     const delivery = NudemaStore.delivery(total, settings);
+    const needsOption = inStock && hasOptions && oi < 0;
+    const canPurchase = inStock && !needsOption;
+    const query = `add=${encodeURIComponent(product.id)}&qty=${qty}&option=${Math.max(oi,0)}&label=${encodeURIComponent(selected?.label || '')}&base=${product.price}&unit=${unit}`;
+    const cartHref = canPurchase ? 'Nudema%20Cart.dc.html?' + query : '';
+    const checkoutHref = canPurchase ? 'Nudema%20Checkout.dc.html?shipping=' + delivery.shipping + '&' + query : '';
     const hasDeliveryPolicy = String(settings.shippingFee || '').trim() !== '' || String(settings.freeThreshold || '').trim() !== '';
     const deliveryLabel = delivery.shipping > 0 ? fmt(delivery.shipping) : 'Үнэгүй';
     const deliveryHint = delivery.shipping > 0 && delivery.remaining > 0
@@ -643,7 +738,7 @@ class Component extends DCLogic {
       hasShipping: !!String(product.shipping || '').trim(),
       shippingLine: String(product.shipping || '').trim(),
       stock,
-      inStock: inStock && (!hasOptions || oi >= 0),
+      inStock, canPurchase, needsOption, showOptionSheet: inStock && hasOptions,
       soldOut: !inStock,
       stockLabel: inStock ? `${money(stock)} ${product.unit || 'ширхэг'}` : 'Дууссан',
       stockStyle: `font-weight:700;color:${!inStock ? '#e0392f' : stock < 30 ? '#e0730a' : 'var(--nd-primary)'};`,
@@ -654,10 +749,16 @@ class Component extends DCLogic {
       optionLabel: hasOptions ? (optionDefs[oi]?.label || 'Сонголтоо хийнэ үү') : 'Тоо ширхэг',
       qty,
       lineTotal: fmt(total),
-      cartHref: `Nudema%20Cart.dc.html?add=${encodeURIComponent(product.id)}&qty=${qty}&option=${Math.max(oi,0)}&label=${encodeURIComponent(optionDefs[oi]?.label || '')}&base=${product.price}&unit=${unit}`,
-      checkoutHref: `Nudema%20Checkout.dc.html?shipping=${delivery.shipping}&add=${encodeURIComponent(product.id)}&qty=${qty}&option=${Math.max(oi,0)}&label=${encodeURIComponent(optionDefs[oi]?.label || '')}&base=${product.price}&unit=${unit}`,
+      cartHref, checkoutHref,
+      sheetHref: this.state.sheetAction === 'cart' ? cartHref : checkoutHref,
+      sheetLabel: this.state.sheetAction === 'cart' ? 'Сагсанд нэмэх' : 'Худалдан авах',
+      openCartOptions: () => this.openSheet('cart'),
+      openBuyOptions: () => this.openSheet('buy'),
+      closeSheet: e => e.currentTarget.closest('dialog').close(),
+      sheetBackdrop: e => { if (e.target === e.currentTarget) e.currentTarget.close(); },
+      qtyMin: qty <= 1,
       inc: () => this.setState(s => ({ qty: Math.min(maxQty, s.qty + 1) })),
-      dec: () => this.setState(s => ({ qty: Math.max(1, s.qty - 1) })),
+      dec: () => this.setState(s => ({ qty: Math.max(1, Math.min(maxQty, s.qty) - 1) })),
 
       detailTabs,
       isDetail: this.state.tab === 'detail',

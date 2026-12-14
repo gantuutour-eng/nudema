@@ -28,7 +28,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
 <script src="./assets/vendor/react-dom-18.3.1.production.min.js"></script>
 <script defer src="/support.js?v=20261116-r2"></script>
 <script src="/admin-team.js?v=20261117-r3"></script>
-<script src="/nudema-store.js?v=20261213-r6"></script>
+<script src="/nudema-store.js?v=20261214-r1"></script>
 </head>
 <body class="nd-admin nd-admin-booting">
 <div id="nd-admin-startup" role="status" aria-live="polite"><div class="nd-startup-content"><img src="/assets/brand/nudema-logo.svg" alt="Nudema"><span id="nd-admin-startup-message">Түр хүлээнэ үү…</span><br><button id="nd-admin-startup-retry" type="button" hidden>Дахин ачаалах</button></div></div>
@@ -49,8 +49,8 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
   .aScroll::-webkit-scrollbar { height: 8px; }
 </style>
 <script src="/image-slot.js?v=20261116-r2"></script>
-<script src="/nudema-store.js?v=20261213-r6"></script>
-<script src="/admin-order-policy.js?v=1"></script>
+<script src="/nudema-store.js?v=20261214-r1"></script>
+<script src="/admin-order-policy.js?v=20261214-r1"></script>
 <link rel="stylesheet" href="/catalog-admin.css?v=20261213-r2">
 <link rel="stylesheet" href="/admin-theme.css?v=20261116-r2">
 </helmet>
@@ -315,7 +315,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                   <button onClick="{{ p.onStock }}" style="border:none;background:none;font-family:inherit;font-size:12px;color:#8a90a3;cursor:pointer;padding:0;">Нөөц: {{ p.stock }} ✎</button>
                 </div>
                 <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f2f4f9;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <button onClick="{{ p.onHome }}" style="{{ p.homeStyle }}">{{ p.homeLabel }}</button>
+                  <button disabled="{{ p.draft }}" onClick="{{ p.onHome }}" style="{{ p.homeStyle }}">{{ p.homeLabel }}</button>
                   <button onClick="{{ p.onEdit }}" style="border:1px solid #cee6ed;background:#fff;color:#00b6d4;font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:7px;cursor:pointer;">Засах</button>
                 </div>
               </div>
@@ -594,12 +594,12 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                   </sc-if>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#f7f8fc;border-radius:10px;">
-                  <div><div style="font-size:13.5px;font-weight:700;color:#263238;">Нүүр хуудсанд харуулах</div><div style="font-size:12px;color:#8a90a3;">“Танд санал болгох” хэсэгт харуулна</div></div>
-                  <button onClick="{{ onFHome }}" style="{{ fHomeTrack }}"><span style="{{ fHomeKnob }}"></span></button>
+                  <div><div style="font-size:13.5px;font-weight:700;color:#263238;">{{ homeSettingLabel }}</div><div style="font-size:12px;color:#8a90a3;">“Танд санал болгох” хэсэгт харуулна</div></div>
+                  <button disabled="{{ f.draft }}" onClick="{{ onFHome }}" style="{{ fHomeTrack }}"><span style="{{ fHomeKnob }}"></span></button>
                 </div>
                 <div style="padding:14px 16px;background:#f6f7fb;border-radius:12px;margin-top:10px;">
                   <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;color:#263238;font-size:13px;font-weight:700;">Санал болгох дараалал
-                    <select aria-label="Санал болгох дараалал" onChange="{{ onHomePriority }}" style="padding:9px 6px;background:white;border:1px solid #ced6db;border-radius:8px;font:inherit;max-width:50%;">
+                    <select disabled="{{ f.draft }}" aria-label="Санал болгох дараалал" onChange="{{ onHomePriority }}" style="padding:9px 6px;background:white;border:1px solid #ced6db;border-radius:8px;font:inherit;max-width:50%;">
                       <sc-for list="{{ homePriorityOptions }}" as="o" hint-placeholder-count="0"><option value="{{ o.value }}" selected="{{ o.selected }}" label="{{ o.label }}">{{ o.label }}</option></sc-for>
                     </select>
                   </label>
@@ -767,7 +767,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
             <thead>
               <tr style="text-align:left;font-size:12px;color:#8a90a3;font-weight:700;">
                 <th style="padding:16px 12px 12px;">Хэрэглэгч</th>
-                <th style="padding:16px 12px 12px;">И-мэйл</th>
+                <th style="padding:16px 12px 12px;">И-мэйл / Утас</th>
                 <th style="padding:16px 12px 12px;">Захиалга</th>
                 <th style="padding:16px 12px 12px;">Баталгаажсан төлбөр</th>
                 <th style="padding:16px 12px 12px;">Түвшин</th>
@@ -777,12 +777,15 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
               <sc-for list="{{ customers }}" as="c" hint-placeholder-count="6">
                 <tr style="border-top:1px solid #f2f4f9;font-size:13.5px;">
                   <td style="padding:13px 12px;"><span style="display:flex;align-items:center;gap:10px;"><span style="width:34px;height:34px;border-radius:50%;background:{{ c.color }};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;">{{ c.initial }}</span><span style="font-weight:600;color:#2a302b;">{{ c.name }}</span></span></td>
-                  <td style="padding:13px 12px;color:#8a90a3;">{{ c.email }}</td>
+                  <td style="padding:13px 12px;color:#8a90a3;">{{ c.email }}<br>{{ c.phone }}</td>
                   <td style="padding:13px 12px;color:#2a302b;">{{ c.orders }}</td>
                   <td style="padding:13px 12px;font-weight:700;color:#263238;">{{ c.spent }}</td>
                   <td style="padding:13px 12px;"><span style="{{ c.tierStyle }}">{{ c.tier }}</span></td>
                 </tr>
               </sc-for>
+              <sc-if value="{{ noCustomers }}" hint-placeholder-val="{{ false }}">
+                <tr><td colspan="5" style="padding:24px;text-align:center;">Хэрэглэгч олдсонгүй.</td></tr>
+              </sc-if>
             </tbody>
           </table>
         </div>
@@ -1659,13 +1662,11 @@ class Component extends DCLogic {
   saveSettings() {
     // Хоосон мөрийг хадгалахгүй
     const s = this.settings();
-    const feeText = String(s.shippingFee == null ? '' : s.shippingFee).trim();
-    const thresholdText = String(s.freeThreshold == null ? '' : s.freeThreshold).trim();
-    if ((feeText && !/\d/.test(feeText)) || (thresholdText && !/\d/.test(thresholdText))) {
-      return this.setState({ settingsError: 'Хүргэлтийн төлбөр болон үнэгүй хүргэлтийн босгыг тоогоор оруулна уу.' });
+    const shippingFee = window.NudemaAdminOrderPolicy.shippingAmount(s.shippingFee);
+    const freeThreshold = window.NudemaAdminOrderPolicy.shippingAmount(s.freeThreshold);
+    if (shippingFee === null || freeThreshold === null) {
+      return this.setState({ settingsSaved: false, settingsError: 'Хүргэлтийн төлбөр болон үнэгүй хүргэлтийн босгыг сөрөг бус бүхэл тоогоор оруулна уу.' });
     }
-    const shippingFee = NudemaStore.amount(feeText);
-    const freeThreshold = NudemaStore.amount(thresholdText);
     const cleaned = {
       ...s,
       shippingFee: NudemaStore.money(shippingFee) + '₮',
@@ -1774,7 +1775,7 @@ class Component extends DCLogic {
       original: p.original ? NudemaStore.money(p.original) : '',
       stock: String(p.stock == null ? '' : p.stock),
       desc: p.desc || '',
-      showOnHome: !!p.showOnHome, draft: !!p.draft, baseProduct: p,
+      showOnHome: !p.draft && !!p.showOnHome, draft: !!p.draft, baseProduct: p,
       shipping: p.shipping || '',
       options: (p.options || []).map(o => ({ img: o.img || '', desc: o.desc || '', label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
       images: Component.galleryOf(p),
@@ -2076,6 +2077,7 @@ class Component extends DCLogic {
   toggleStock(id) { this.openEditProduct(id); }
 
   toggleHome(id) {
+    if (this.products().find(p => p.id === id)?.draft) return;
     const next = this.products().map(x => x.id === id ? { ...x, showOnHome: !x.showOnHome } : x);
     this.setState({ products: next });
     NudemaStore.write('products', next);
@@ -2127,6 +2129,7 @@ class Component extends DCLogic {
       const p = it.inventoryKey && allProducts.find(x => x.inventoryKey === it.inventoryKey);
       const unit = Number.isFinite(Number(it.unit)) ? Number(it.unit) : 0;
       return {
+        source: it,
         id: i + 1,
         pid: it.pid,
         title: [it.title || 'Барааг шалгах шаардлагатай', it.optionLabel].filter(Boolean).join(' · '),
@@ -2155,7 +2158,7 @@ class Component extends DCLogic {
       const savedTotal = Number(o.total);
       const sum = Number.isFinite(savedTotal) ? Math.max(0, savedTotal) : subtotal + shipping;
       return {
-        no: o.no, customer: o.customer, email: o.email, phone: o.phone, address: o.address,
+        no: o.no, customerId: o.customerId, customer: o.customer, email: o.email, phone: o.phone, address: o.address,
         note: o.note || '—', review: !!o.inventoryReview,
         canReturn: cur === 'cancel' && o.shipped && o.inventoryDeducted && !o.returned,
         confirmReturn: () => {
@@ -2204,7 +2207,8 @@ class Component extends DCLogic {
 
     const weekOrders = paidOrders.filter(o => last7.includes(o.rawDate));
     const prevWeekOrders = paidOrders.filter(o => Array.from({ length: 7 }, (_, i) => dayKey(13 - i)).includes(o.rawDate));
-    const uniqueCustomers = new Set(allOrders.map(o => o.customer)).size;
+    const customerRows = orderPolicy.customers(allOrders);
+    const uniqueCustomers = customerRows.length;
     const avgOrder = weekOrders.length ? Math.round(weekTotal / weekOrders.length) : 0;
     const prevAvg = prevWeekOrders.length ? Math.round(prevWeekTotal / prevWeekOrders.length) : 0;
 
@@ -2229,16 +2233,7 @@ class Component extends DCLogic {
     }));
 
     // Бодит борлуулалтаар шилдэг бүтээгдэхүүн
-    const salesByPid = {};
-    paidOrders.forEach(o => o.items.forEach(it => {
-      const cur = salesByPid[it.pid] || { qty: 0, revenue: 0, title: it.title, img: it.img, hasImg: it.hasImg, noImg: it.noImg, category: it.category };
-      cur.qty += it.qty; cur.revenue += it.line;
-      salesByPid[it.pid] = cur;
-    }));
-    const topProducts = Object.keys(salesByPid)
-      .map(pid => ({ id: pid, ...salesByPid[pid] }))
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 4)
+    const topProducts = orderPolicy.bestSellers(paidOrders)
       .map(p => ({
         id: p.id, title: p.title, img: p.img, hasImg: p.hasImg, noImg: p.noImg,
         sold: NudemaStore.money(p.qty),
@@ -2248,17 +2243,8 @@ class Component extends DCLogic {
       }));
 
     // Хэрэглэгчид — захиалгаас
-    const byCustomer = {};
-    allOrders.forEach(o => {
-      const c = byCustomer[o.customer] || { name: o.customer, email: o.email, orders: 0, spent: 0 };
-      c.orders += 1;
-      if (orderPolicy.isPaid(o.key)) c.spent += o.total;
-      byCustomer[o.customer] = c;
-    });
     const tierColors = ['#00b6d4', '#e0730a', '#7360f2', '#12934f', '#d63384', '#0a7cff', '#16a34a', '#b8860b'];
-    const customers = Object.keys(byCustomer)
-      .map(k => byCustomer[k])
-      .sort((a, b) => b.spent - a.spent)
+    const customers = customerRows.filter(c => orderPolicy.matchesCustomer(c, this.state.q))
       .map((c, i) => {
         const t = c.spent >= 800000 ? 'GOLD' : c.spent >= 300000 ? 'SILVER' : 'BRONZE';
         return {
@@ -2313,7 +2299,7 @@ class Component extends DCLogic {
       const badge = n.key === 'orders' ? (pendingCount ? String(pendingCount) : '') : '';
       return {
         label: n.label, icon: n.icon, badge, current: active ? 'page' : 'false',
-        onClick: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!this.productFormBusy()) this.setState({ section: n.key }); },
+        onClick: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!this.productFormBusy()) this.setState({ section: n.key, q: '', ...(n.key === 'orders' ? {fromDate:'',toDate:'',ofilter:'all'} : {}) }); },
         style: `display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;font-size:14px;font-weight:${active ? 700 : 500};color:${active ? '#009bb6' : '#687782'};background:${active ? '#e8f9fc' : 'transparent'};`,
       };
     });
@@ -2326,8 +2312,8 @@ class Component extends DCLogic {
         price: NudemaStore.money(p.price) + '₮',
         stockLabel: p.stock === 0 ? 'Дууссан' : p.stock < 30 ? 'Бага' : 'Байгаа',
         stockStyle: stockPos + stock(p.stock),
-        homeLabel: p.showOnHome ? '● Нүүрэнд' + (p.homePriority ? ' · ' + p.homePriority : '') : '○ Нүүрэнд үгүй',
-        homeStyle: `border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:0;color:${p.showOnHome ? '#12934f' : '#a7adba'};`,
+        homeLabel: p.draft ? 'Ноорог' : p.showOnHome ? '● Нүүрэнд' + (p.homePriority ? ' · ' + p.homePriority : '') : '○ Нүүрэнд үгүй',
+        homeStyle: `border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:0;color:${!p.draft && p.showOnHome ? '#12934f' : '#a7adba'};`,
         onHome: () => this.toggleHome(p.id),
         onStock: () => this.toggleStock(p.id),
         onEdit: () => this.openEditProduct(p.id),
@@ -2524,7 +2510,7 @@ class Component extends DCLogic {
       pendingCount: String(pendingCount),
       hasPending: pendingCount > 0,
       bellTitle: pendingCount > 0 ? pendingCount + ' захиалга төлбөр хүлээж байна' : 'Шинэ мэдэгдэл алга',
-      goPending: () => this.setState({ section: 'orders', ofilter: 'pending', q: '' }),
+      goPending: () => this.setState({ section: 'orders', ofilter: 'pending', q: '', fromDate: '', toDate: '', expanded: '' }),
       // Захиалгын дэлгэрэнгүй цонх
       orderOpen: !!openedOrder,
       od: openedOrder || {},
@@ -2534,7 +2520,7 @@ class Component extends DCLogic {
       closeOrder: () => this.setState({ expanded: '' }),
       stopOrder: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
       productList, productCount: productList.length,
-      customers, adminReviews, monthBars, categories,
+      customers, noCustomers: !customers.length, adminReviews, monthBars, categories,
       reviewFilters,
       noReviewsMatch: adminReviews.length === 0,
 
@@ -2644,12 +2630,12 @@ class Component extends DCLogic {
       // Толгойн хайлт
       q: this.state.q || '',
       onSearch: (e) => this.setState({ q: e.target.value }),
-      searchPlaceholder: this.state.section === 'products' ? 'Бүтээгдэхүүн хайх' : 'Захиалга, хэрэглэгч хайх',
+      searchPlaceholder: this.state.section === 'customers' ? 'Нэр, имэйл, утсаар хайх' : this.state.section === 'products' ? 'Бүтээгдэхүүн хайх' : 'Захиалга, хэрэглэгч хайх',
 
       // Шинэ бүтээгдэхүүний маягт
       f: this.form(),
       draftLabel: this.form().draft ? 'Ноорог · Нийтлэхээр сонгох' : 'Нийтлэх · Ноорог болгох',
-      toggleDraft: () => this.updForm({draft: !this.form().draft}),
+      toggleDraft: () => this.updForm({draft: !this.form().draft, showOnHome: false}),
       onFTitle: (e) => this.updForm({ title: e.target.value }),
       onFCategory: (e) => this.updForm({ category: e.target.value }),
       onFBadge: (e) => this.updForm({ badge: e.target.value }),
@@ -2657,7 +2643,8 @@ class Component extends DCLogic {
       onFOriginal: (e) => this.updForm({ original: e.target.value }),
       onFStock: (e) => this.updForm({ stock: e.target.value }),
       onFDesc: (e) => this.updForm({ desc: e.target.value }),
-      onFHome: () => this.updForm({ showOnHome: !this.form().showOnHome }),
+      homeSettingLabel: this.form().draft ? 'Нийтэлсний дараа нүүрэнд харуулах боломжтой' : 'Нүүр хуудсанд харуулах',
+      onFHome: () => !this.form().draft && this.updForm({ showOnHome: !this.form().showOnHome }),
       onFShipping: (e) => this.updForm({ shipping: e.target.value }),
       fOptions: this.formOptions().map((o, i) => ({
         n: i + 1, label: o.label, add: o.add,

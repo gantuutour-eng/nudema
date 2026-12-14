@@ -27,7 +27,7 @@ export async function onRequestGet(context) {
         ? orders
         : orders.map(o => ({ no: o.no, date: o.date, createdAt: o.createdAt, status: o.status, total: o.total,
           customer: '—', email: '', phone: '', address: '',
-          items: (o.items || []).map(it => ({ pid: it.pid, id: it.id, qty: it.qty, optionIndex: it.optionIndex })) }));
+          items: (o.items || []).map(it => ({ pid: it.pid, id: it.id, qty: it.qty, unit: it.unit, category: it.category, optionIndex: it.optionIndex })) }));
     }
     // Анхны bootstrap-ийн "empty" шалгуурыг сэтгэгдлийн seed-ээс өмнө тооцно —
     // үгүй бол шинэ D1 дээр client өөрийн өгөгдлөө байршуулахгүй өнгөрнө.

@@ -327,3 +327,15 @@ for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(
   assert.equal(validateProducts([saved]),'');
   assert.ok(validateProducts([{...saved,options:[{...option,img:'https://example.invalid/a.webp'}]}]));
 });
+
+test('draft promotion cannot be enabled by a stale product editor', async () => {
+  const {saveProducts} = await import('./functions/_inventory.js');
+  const {ensureSchema} = await import('./functions/_lib.js');
+  const db = require('./.test-db.cjs')();
+  await ensureSchema(db);
+  const draft = {...environment().store.read('products')[0],draft:true,showOnHome:false};
+  const products = await saveProducts(db,[draft],[]);
+  const next = await saveProducts(db,[{...products[0],showOnHome:true}],products);
+  assert.equal(next[0].showOnHome,false);
+  db.sqlite.close();
+});

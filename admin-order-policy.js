@@ -57,7 +57,64 @@
     }
     if (root.confirm('Буцаалтыг нэг удаа батлах уу? ' + counts.join(', '))) return counts;
   }
-  const api = Object.freeze({ matchesOrder, returnQuantities, orderStatus, isPaid, matches, orderTime, orderDateLabel, reportingCalendar });
+  // MNT is charged in whole units. A zero decimal suffix is harmless.
+  function shippingAmount(value) {
+    const text = String(value ?? '').trim().replace(/[\u00a0\u202f]/g, ' ');
+    if (!text) return 0;
+    const match = /^(\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.00?)? *₮?$/.exec(text);
+    if (!match) return null;
+    const amount = Number(match[1].replace(/[ ,]/g, ''));
+    return Number.isSafeInteger(amount) ? amount : null;
+  }
+
+  function customerKey(order) {
+    if (order.customerId) return 'member:' + order.customerId;
+    const phone = String(order.phone || '').replace(/[ +()-]/g, '').replace(/^976(?=\d{8}$)/,'');
+    const email = String(order.email || '').trim().toLowerCase();
+    return phone || email ? JSON.stringify([phone,email]) : 'order:' + order.no;
+  }
+
+  function customers(orders) {
+    const groups = new Map();
+    for (const order of orders) {
+      const key = customerKey(order);
+      if (!groups.has(key)) groups.set(key, {
+        name: order.customer || 'Зочин', email: order.email || '', phone: order.phone || '',
+        orders: 0, spent: 0
+      });
+      const person = groups.get(key);
+      person.orders++;
+      if (isPaid(order.key)) person.spent += order.total;
+    }
+    return [...groups.values()].sort((a,b) => b.spent - a.spent);
+  }
+
+  function matchesCustomer(person, query) {
+    const norm = v => String(v || '').toLowerCase().replace(/[\s()+-]/g,'');
+    return [person.name, person.email, person.phone].some(v => norm(v).includes(norm(query)));
+  }
+
+  // Rank products, keeping variant prices in revenue but not in the label.
+  function bestSellers(paidOrders) {
+    const groups = new Map();
+    for (const order of paidOrders) {
+      for (const {source: item, img} of order.items) {
+        const id = item.pid ?? item.id ?? item.title;
+        const key = String(id);
+        if (!groups.has(key)) groups.set(key, {
+          id: key, title: item.title || 'Барааг шалгах шаардлагатай',
+          img: img || '', hasImg: !!img, noImg: !img, qty: 0, revenue: 0
+        });
+        const product = groups.get(key);
+        const qty = Number(item.qty) || 0;
+        product.qty += qty;
+        product.revenue += qty * (Number(item.unit) || 0);
+      }
+    }
+    return [...groups.values()].sort((a,b) => b.revenue - a.revenue || b.qty - a.qty).slice(0,4);
+  }
+
+  const api = Object.freeze({ shippingAmount, customerKey, customers, matchesCustomer, bestSellers, matchesOrder, returnQuantities, orderStatus, isPaid, matches, orderTime, orderDateLabel, reportingCalendar });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NudemaAdminOrderPolicy = api;
 })(typeof window === 'object' ? window : globalThis);
