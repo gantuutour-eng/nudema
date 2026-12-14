@@ -136,10 +136,11 @@ export async function readState(db, names) {
 
 export async function readOrders(db) {
   const result = await db.prepare(
-    'SELECT payload FROM orders ORDER BY created_at DESC, order_no DESC',
+    `SELECT o.payload, u.user_id FROM orders o LEFT JOIN user_orders u ON u.order_no=o.order_no
+     ORDER BY o.created_at DESC, o.order_no DESC`,
   ).all();
   return (result.results || []).flatMap((row) => {
-    try { return [JSON.parse(row.payload)]; } catch { return []; }
+    try { return [{ ...JSON.parse(row.payload), customerId: row.user_id }]; } catch { return []; }
   });
 }
 

@@ -435,6 +435,9 @@ console.log('\n[18] Дэлгэрэнгүйн талбарууд — зөвхөн
 
 // Seed бараа 1 — бүх талбар бөглөгдсөн
 const full = openProduct('?id=1').renderVals();
+check('옵션 선택 전에도 구매 및 장바구니 선택창 사용 가능', full.inStock && full.needsOption && full.showOptionSheet);
+check('미선택 시 주문 또는 장바구니로 바로 이동 금지', !full.canPurchase && !full.cartHref && !full.checkoutHref && !full.sheetHref);
+check('품절 시 선택창과 구매 링크 차단', !soldOut.showOptionSheet && !soldOut.needsOption && !soldOut.canPurchase && !soldOut.cartHref && !soldOut.checkoutHref);
 check('хүргэлт харагдана', full.hasShipping === true, full.shippingLine);
 check('бүтээгдэхүүнд админы хүргэлтийн төлбөр харагдана', full.deliveryLabel === '7,000₮', full.deliveryLabel);
 check('бүтээгдэхүүний нийтэд хүргэлт нэмэгдсэн', full.payableTotal === '100,500₮', full.payableTotal);
@@ -444,6 +447,7 @@ check('нэмэлт үнэ шошгонд орсон', full.options[1].label.inc
 
 // Seed бараа 5 — талбарууд хоосон
 const bare = openProduct('?id=5').renderVals();
+check('일반 상품은 바로 구매 가능', !bare.showOptionSheet && bare.canPurchase && bare.cartHref && bare.checkoutHref);
 check('хүргэлт нуугдсан', bare.hasShipping === false);
 check('bare — онооны мэдээлэлгүй', !('hasPoints' in bare) && !('pointsRate' in bare) && !('points' in bare));
 check('багцын хэмжээ нуугдсан', bare.hasOptions === false, bare.options.length + ' сонголт');
@@ -458,6 +462,10 @@ const opted = optC.renderVals();
 check('сонгосон нэгж үнэ', opted.price === '128,500₮', opted.price);
 optC.setState({qty:2});
 const doubled = optC.renderVals();
+check('선택창 주문서 이동 시 선택값 및 수량 유지', doubled.canPurchase && !doubled.needsOption && doubled.sheetHref === doubled.checkoutHref && doubled.sheetHref.includes('qty=2') && doubled.sheetHref.includes('unit=128500'));
+optC.setState({sheetAction:'cart'});
+const cartSelection = optC.renderVals();
+check('선택창 장바구니에 옵션명 전달', cartSelection.sheetHref === cartSelection.cartHref && cartSelection.sheetHref.includes(encodeURIComponent('Бэлэг багц')));
 check('нэгж үнэ ба нийт дүн', doubled.price === opted.price && doubled.lineTotal === '257,000₮', doubled.lineTotal);
 check('сонголтын нэмэлт үнэ тооцоологдсон', opted.lineTotal === '128,500₮', opted.lineTotal);
 check('сонголтын нийтэд хүргэлт нэмэгдсэн', opted.payableTotal === '135,500₮', opted.payableTotal);

@@ -175,7 +175,7 @@ test('every admin endpoint enforces permissions and cross-origin writes are deni
 });
 test('server state hides unauthorized order data and analytics-only data omits customer details', async () => {
   const f = await fixture(); await f.lib.ensureSchema(f.db);
-  const order = { no: 'TEST-1', customer: 'Private Name', phone: '99112233', email: 'private@example.invalid', address: 'Private Address', note: 'private', items: [{ pid: 1, qty: 1 }], date: '2026-11-16', status: 'paid', total: 100 };
+  const order = { no: 'TEST-1', customer: 'Private Name', phone: '99112233', email: 'private@example.invalid', address: 'Private Address', note: 'private', items: [{ pid: 1, qty: 1, unit: 100, category:'Care' }], date: '2026-11-16', status: 'paid', total: 100 };
   f.db.sqlite.prepare('INSERT INTO orders(order_no,payload) VALUES(?,?)').run(order.no, JSON.stringify(order));
   const operator = { role: 'operator', status: 'active', permissions: ['products'] };
   let response = await f.state.onRequestGet({ env: f.env, data: { admin: operator } });
@@ -183,6 +183,9 @@ test('server state hides unauthorized order data and analytics-only data omits c
   response = await f.state.onRequestGet({ env: f.env, data: { admin: { ...operator, permissions: ['analytics'] } } });
   body = await response.json(); const text = JSON.stringify(body);
   assert.equal(body.data.orders.length, 1);
+  assert.equal(body.data.orders[0].items[0].category,'Care');
+  assert.equal(body.data.orders[0].items[0].unit,100);
+  assert.equal(body.data.orders[0].customerId,undefined);
   for (const value of ['Private Name', '99112233', 'private@example.invalid', 'Private Address']) assert.equal(text.includes(value), false);
 });
 test('membership updates and audit trail commit together; duplicate invites create no extra records', async () => {
