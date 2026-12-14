@@ -543,6 +543,18 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
             <input value="{{ pk.add }}" onInput="{{ pk.onAdd }}" placeholder="Нэмэлт үнэ (0)" style="width:96px;flex-shrink:0;font-size:12.5px;color:#263238;border:1px solid #dfe3ee;border-radius:10px;padding:10px 12px;" />
             <div onClick="{{ pk.onRemove }}" style="width:32px;height:32px;flex-shrink:0;border:1px solid #f4c9cf;color:#ef4457;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">✕</div>
           </div>
+        <div style="display:grid;gap:8px;padding:10px;background:#f6f8fa;border-radius:10px;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <sc-if value="{{ pk.hasImage }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ pk.img }}" alt="{{ pk.label }}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">
+                <button type="button" disabled="{{ productImageInputDisabled }}" onClick="{{ pk.clearImage }}" style="background:white;border:1px solid #ddd;padding:8px;border-radius:6px;">Зураг хасах</button>
+              </sc-if>
+              <label style="position:relative;overflow:hidden;background:white;padding:9px;border:1px solid #ddd;border-radius:7px;font-size:13px;cursor:pointer;">Сонголтын зураг
+                <input type="file" aria-label="Сонголтын зураг" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ pk.upload }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+              </label>
+            </div>
+            <textarea aria-label="Сонголтын тайлбар" maxlength="2000" placeholder="Сонголтын тайлбар, хэмжээ (заавал биш)" value="{{ pk.desc }}" onInput="{{ pk.onDesc }}" style="box-sizing:border-box;width:100%;min-width:0;min-height:64px;border:1px solid #ddd;border-radius:8px;padding:10px;font:inherit;font-size:13px;"></textarea>
+          </div>
         </sc-for>
         <sc-if value="{{ canAddOption }}" hint-placeholder-val="{{ true }}">
           <div onClick="{{ addFormOption }}" style="margin-top:13px;font-size:13px;font-weight:600;color:#00b6d4;border:1px solid #dfe3ee;border-radius:11px;padding:11px;text-align:center;cursor:pointer;">+ Сонголт нэмэх</div>
@@ -1502,7 +1514,7 @@ class Component extends DCLogic {
       ingredients: p.ingredients || '',
       showOnHome: !!p.showOnHome, draft: !!p.draft, baseProduct: p,
       shipping: p.shipping || '',
-      options: (p.options || []).map(o => ({ label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
+      options: (p.options || []).map(o => ({ img: o.img || '', desc: o.desc || '', label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
       images: Component.galleryOf(p),
       detailBlocks: Component.blocksOf(p),
     };
@@ -1582,6 +1594,7 @@ class Component extends DCLogic {
     if (!blank(form.original) && !integer(form.original)) return 'Үндсэн үнэ: төгрөгийн дүнг бүхэл тоогоор оруулна уу.';
     if ((!editing || form.stockEdited) && !integer(form.stock)) return 'Нөөц: 0 буюу түүнээс их бүхэл тоо оруулна уу.';
     for (const [i, option] of (form.options || []).entries()) {
+      if ((option.img || !blank(option.desc)) && blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
       if (blank(option.add)) continue;
       if (blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
       if (!integer(option.add)) return 'Сонголт ' + (i + 1) + ': нэмэлт үнийг бүхэл тоогоор оруулна уу.';
@@ -1650,6 +1663,7 @@ class Component extends DCLogic {
     this.updForm({ options: this.formOptions().map((o, idx) => idx === i ? { ...o, ...patch } : o) });
   }
   removeFormOption(i) {
+    if (this.productFormBusy()) return;
     this.updForm({ options: this.formOptions().filter((_, idx) => idx !== i) });
   }
 
@@ -1691,7 +1705,8 @@ class Component extends DCLogic {
       shipping: String(f.shipping || '').trim(),
       options: (f.options || [])
         .filter(o => String(o.label || '').trim())
-        .map(o => ({ label: String(o.label).trim(), add: this.num(o.add) || 0 })),
+        .map(o => ({ ...(o.img ? {img:o.img} : {}), ...(o.desc?.trim() ? {desc:o.desc.trim()} : {}),
+          label: String(o.label).trim(), add: this.num(o.add) || 0 })),
       images: (f.images || []).slice(),
       img: (f.images || [])[0] || '',
       detailBlocks: (f.detailBlocks || []).filter(b => b && b.type),
@@ -2085,6 +2100,10 @@ class Component extends DCLogic {
       onProductImage: (e) => this.onProductImage(e),
       fOptions: this.formOptions().map((o, i) => ({
         n: i + 1, label: o.label, add: o.add,
+        img: o.img || '', hasImage: !!o.img, desc: o.desc || '',
+        upload: e => this.uploadProductImage(e, img => this.updFormOption(i, {img}), {label:'Сонголт ' + (i + 1)}),
+        clearImage: () => this.updFormOption(i, {img:''}),
+        onDesc: e => this.updFormOption(i, {desc:e.target.value}),
         onLabel: (e) => this.updFormOption(i, { label: e.target.value }),
         onAdd: (e) => this.updFormOption(i, { add: e.target.value }),
         onRemove: () => this.removeFormOption(i),

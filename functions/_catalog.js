@@ -37,6 +37,8 @@ export function validateProducts(products) {
       const label = String(option?.label || '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
       if (!label || labels.has(label)) return 'Сонголтын нэр давхардсан эсвэл хоосон байна.';
       labels.add(label);
+      if (option.img != null && (typeof option.img !== 'string' || !/^\/api\/images\/[a-zA-Z0-9_-]+\.webp$/.test(option.img))) return 'Invalid option image.';
+      if (option.desc != null && (typeof option.desc !== 'string' || option.desc.length > 2000)) return 'Invalid option description.';
       if (!Number.isSafeInteger(option.add ?? 0) || option.add < 0) return 'Нэмэлт үнэ буруу байна.';
     }
     const sku = String(p.sku || '').trim().toLocaleLowerCase();

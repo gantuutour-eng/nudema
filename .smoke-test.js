@@ -455,6 +455,10 @@ check('сонголтгүй үед үнэ нэмэгдээгүй', bare.lineTota
 const optC = openProduct('?id=1');
 optC.setState({ option: 'Бэлэг багц' }); // Бэлэг багц +35,000₮
 const opted = optC.renderVals();
+check('сонгосон нэгж үнэ', opted.price === '128,500₮', opted.price);
+optC.setState({qty:2});
+const doubled = optC.renderVals();
+check('нэгж үнэ ба нийт дүн', doubled.price === opted.price && doubled.lineTotal === '257,000₮', doubled.lineTotal);
 check('сонголтын нэмэлт үнэ тооцоологдсон', opted.lineTotal === '128,500₮', opted.lineTotal);
 check('сонголтын нийтэд хүргэлт нэмэгдсэн', opted.payableTotal === '135,500₮', opted.payableTotal);
 check('сонгосон шошго тусав', opted.optionLabel === 'Бэлэг багц', opted.optionLabel);

@@ -11,13 +11,13 @@ export function orderDate(order) {
   return new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Ulaanbaatar'}).format(new Date(stamp));
 }
 
-// Guest receipts omit customer and item data. Only authenticated owners see line items.
-export function orderSummary(row, member = false) {
+// Only verified receipt and account views include the original purchase lines.
+export function orderSummary(row, includeItems = false) {
   const order = JSON.parse(row.payload);
   return {
     no: order.no,
     date: orderDate(order),
-    ...(member ? {items: (order.items || []).map(({title, optionLabel, qty, unit}) =>
+    ...(includeItems ? {items: (order.items || []).map(({title, optionLabel, qty, unit}) =>
       ({title, optionLabel, qty, unit}))} : {}),
     status: row.status || order.status,
     subtotal: order.subtotal,

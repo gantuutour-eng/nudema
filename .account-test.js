@@ -11,7 +11,7 @@ async function account(api, localPreview = false, { search = '', hash = '', rece
     const classes = new Set(id === 'accountLoading' ? [] : ['hidden']);
     const element = { textContent: '', innerHTML: '', value: '', classList: {
       add: value => classes.add(value), remove: value => classes.delete(value), contains: value => classes.has(value),
-    }, addEventListener() {}, append() {}, appendChild() {} };
+    }, addEventListener() {}, children: [], append(...nodes) { this.children.push(...nodes); }, appendChild(child) { this.children.push(child); } };
     elements.set(id, element); return element;
   }
   vm.runInNewContext(source, {
@@ -55,11 +55,18 @@ test('guest receipt can only load using the local high-entropy capability', asyn
   let hit;
   const node = await account((path, options) => {
     hit = { path, options };
-    return Promise.resolve({ order: { no: 'NDM-TEST-GUEST', status: 'paid', total: 143000 } });
+    return Promise.resolve({ order: { no: 'NDM-TEST-GUEST', status: 'cancel', total: 265000, items: [
+      {title:'Roll',optionLabel:'7 дугаар',unit:95000,qty:2},
+      {title:'Roll',optionLabel:'5 дугаар',unit:70000,qty:1}
+    ] } });
   }, false, { hash: '#receipt', receipt });
   assert.equal(hit.path, '/api/orders/receipt');
   assert.equal(JSON.parse(hit.options.body).token, receipt.guestToken);
   assert.equal(node('guestOrderSection').classList.contains('hidden'), false);
+  const details = node('guestOrderList').children.at(-1);
+  assert.equal(details.open,true);
+  assert.equal(details.children[1].textContent,'Roll · 7 дугаар · 2 × 95000 = 190000');
+  assert.equal(details.children[2].textContent,'Roll · 5 дугаар · 1 × 70000 = 70000');
   let unauthHit = false;
   await account(() => { unauthHit = true; }, false, { hash: '#receipt' });
   assert.equal(unauthHit, false);
