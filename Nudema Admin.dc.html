@@ -571,11 +571,23 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                     <sc-for list="{{ fOptions }}" as="o" hint-placeholder-count="0">
                       <div style="display:flex;gap:9px;align-items:center;">
                         <span style="font-size:12px;font-weight:800;color:#00b6d4;width:16px;flex:0 0 auto;">{{ o.n }}</span>
-                        <input value="{{ o.label }}" onInput="{{ o.onLabel }}" placeholder="Сонголтын нэр (Жишээ: Их хэмжээ)" style="flex:2;height:42px;border:1px solid #e0e4ee;border-radius:9px;padding:0 12px;font-family:inherit;font-size:13px;">
-                        <input value="{{ o.add }}" onInput="{{ o.onAdd }}" placeholder="Нэмэлт үнэ (0)" style="flex:1;height:42px;border:1px solid #e0e4ee;border-radius:9px;padding:0 12px;font-family:inherit;font-size:13px;">
+                        <input value="{{ o.label }}" onInput="{{ o.onLabel }}" placeholder="Сонголтын нэр (Жишээ: Их хэмжээ)" style="flex:2;min-width:0;height:42px;border:1px solid #e0e4ee;border-radius:9px;padding:0 12px;font-family:inherit;font-size:13px;">
+                        <input value="{{ o.add }}" onInput="{{ o.onAdd }}" placeholder="Нэмэлт үнэ (0)" style="flex:1;min-width:0;height:42px;border:1px solid #e0e4ee;border-radius:9px;padding:0 12px;font-family:inherit;font-size:13px;">
                         <button onClick="{{ o.onRemove }}" title="Устгах" style="border:1px solid #f0d0d0;background:#fff;color:#e0392f;font-family:inherit;font-size:16px;line-height:1;width:42px;height:42px;border-radius:9px;cursor:pointer;flex:0 0 auto;padding:0;">&times;</button>
                       </div>
-                    </sc-for>
+                    <div style="display:grid;gap:8px;padding:10px;background:#f6f8fa;border-radius:10px;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <sc-if value="{{ o.hasImage }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ o.img }}" alt="{{ o.label }}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;">
+                <button type="button" disabled="{{ productImageInputDisabled }}" onClick="{{ o.clearImage }}" style="background:white;border:1px solid #ddd;padding:8px;border-radius:6px;">Зураг хасах</button>
+              </sc-if>
+              <label style="position:relative;overflow:hidden;background:white;padding:9px;border:1px solid #ddd;border-radius:7px;font-size:13px;cursor:pointer;">Сонголтын зураг
+                <input type="file" aria-label="Сонголтын зураг" accept="image/*" disabled="{{ productImageInputDisabled }}" onChange="{{ o.upload }}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+              </label>
+            </div>
+            <textarea aria-label="Сонголтын тайлбар" maxlength="2000" placeholder="Сонголтын тайлбар, хэмжээ (заавал биш)" value="{{ o.desc }}" onInput="{{ o.onDesc }}" style="box-sizing:border-box;width:100%;min-width:0;min-height:64px;border:1px solid #ddd;border-radius:8px;padding:10px;font:inherit;font-size:13px;"></textarea>
+          </div>
+        </sc-for>
                   </div>
                   <sc-if value="{{ canAddOption }}" hint-placeholder-val="{{ true }}">
                     <button onClick="{{ addFormOption }}" style="margin-top:10px;border:1px dashed #cee6ed;background:#f7f8fc;color:#00b6d4;font-family:inherit;font-size:13px;font-weight:700;padding:10px 16px;border-radius:9px;cursor:pointer;">+ Сонголт нэмэх</button>
@@ -1764,7 +1776,7 @@ class Component extends DCLogic {
       desc: p.desc || '',
       showOnHome: !!p.showOnHome, draft: !!p.draft, baseProduct: p,
       shipping: p.shipping || '',
-      options: (p.options || []).map(o => ({ label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
+      options: (p.options || []).map(o => ({ img: o.img || '', desc: o.desc || '', label: o.label, add: o.add ? NudemaStore.money(o.add) : '' })),
       images: Component.galleryOf(p),
       detailBlocks: Component.blocksOf(p),
     };
@@ -1901,6 +1913,7 @@ class Component extends DCLogic {
     if (!blank(form.original) && !integer(form.original)) return 'Үндсэн үнэ: төгрөгийн дүнг бүхэл тоогоор оруулна уу.';
     if ((!editing || form.stockEdited) && !integer(form.stock)) return 'Нөөц: 0 буюу түүнээс их бүхэл тоо оруулна уу.';
     for (const [i, option] of (form.options || []).entries()) {
+      if ((option.img || !blank(option.desc)) && blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
       if (blank(option.add)) continue;
       if (blank(option.label)) return 'Сонголт ' + (i + 1) + ': нэрийг оруулна уу.';
       if (!integer(option.add)) return 'Сонголт ' + (i + 1) + ': нэмэлт үнийг бүхэл тоогоор оруулна уу.';
@@ -1976,6 +1989,7 @@ class Component extends DCLogic {
     this.updForm({ options: this.formOptions().map((o, idx) => idx === i ? { ...o, ...patch } : o) });
   }
   removeFormOption(i) {
+    if (this.productFormBusy()) return;
     this.updForm({ options: this.formOptions().filter((_, idx) => idx !== i) });
   }
 
@@ -2019,7 +2033,8 @@ class Component extends DCLogic {
       shipping: String(f.shipping || '').trim(),
       options: (f.options || [])
         .filter(o => String(o.label || '').trim())
-        .map(o => ({ label: String(o.label).trim(), add: num(o.add) || 0 })),
+        .map(o => ({ ...(o.img ? {img:o.img} : {}), ...(o.desc?.trim() ? {desc:o.desc.trim()} : {}),
+          label: String(o.label).trim(), add: num(o.add) || 0 })),
       images: (f.images || []).slice(),
       img: (f.images || [])[0] || '', // жагсаалт/нүүр хуудсанд эхний зураг харагдана
       detailBlocks: (f.detailBlocks || []).filter(b => b && b.type),
@@ -2646,6 +2661,10 @@ class Component extends DCLogic {
       onFShipping: (e) => this.updForm({ shipping: e.target.value }),
       fOptions: this.formOptions().map((o, i) => ({
         n: i + 1, label: o.label, add: o.add,
+        img: o.img || '', hasImage: !!o.img, desc: o.desc || '',
+        upload: e => this.uploadProductImage(e, img => this.updFormOption(i, {img}), {label:'Сонголт ' + (i + 1)}),
+        clearImage: () => this.updFormOption(i, {img:''}),
+        onDesc: e => this.updFormOption(i, {desc:e.target.value}),
         onLabel: (e) => this.updFormOption(i, { label: e.target.value }),
         onAdd: (e) => this.updFormOption(i, { add: e.target.value }),
         onRemove: () => this.removeFormOption(i),

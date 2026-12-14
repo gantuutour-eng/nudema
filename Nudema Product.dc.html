@@ -123,7 +123,7 @@
       <div class="pd-price-card">
         <span class="pd-price-label">Онлайн үнэ</span>
         <sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ true }}"><span class="pd-original">{{ original }}</span></sc-if>
-        <div class="pd-price-line"><sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ true }}"><span class="pd-discount">{{ discountPct }}</span></sc-if><strong class="pd-price">{{ price }}</strong></div>
+        <div class="pd-price-line"><sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ true }}"><span class="pd-discount">{{ discountPct }}</span></sc-if><strong class="pd-price" aria-live="polite">{{ price }}</strong></div>
         <sc-if value="{{ hasDiscount }}" hint-placeholder-val="{{ true }}"><p class="pd-saving">Хэмнэлт <strong>{{ benefit }}</strong></p></sc-if>
       </div>
 
@@ -152,6 +152,9 @@
         </div>
       </sc-if>
 
+      <sc-if value="{{ optionDescription }}" hint-placeholder-val="{{ false }}">
+        <p class="pd-option-description" aria-live="polite" style="white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.6;margin:12px 0 0;">{{ optionDescription }}</p>
+      </sc-if>
       <!-- quantity -->
       <div class="pd-quantity" style="margin-top:24px;display:flex;align-items:center;justify-content:space-between;background:#f4f5f3;border-radius:12px;padding:16px 18px;">
         <span style="font-size:14px;font-weight:600;">{{ optionLabel }}</span>
@@ -203,7 +206,7 @@
         <div>
           <sc-if value="{{ hasDescription }}" hint-placeholder-val="{{ false }}">
             <h2 style="font-size:24px;font-weight:800;color:#333333;margin:0 0 16px;">{{ title }}</h2>
-            <p style="font-size:15px;line-height:1.9;color:#5c6660;margin:0 0 32px;">{{ description }}</p>
+            <p style="white-space:pre-line;overflow-wrap:anywhere;font-size:15px;line-height:1.9;color:#5c6660;margin:0 0 32px;">{{ description }}</p>
           </sc-if>
           <dl style="text-align:left;margin:0 0 28px;">
             <sc-for list="{{ productInfo }}" as="info" hint-placeholder-count="0"><div style="display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:16px;padding:13px 0;border-bottom:1px solid #e8ecf2;"><dt style="font-weight:700;color:#5c6660;">{{ info.name }}</dt><dd style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;">{{ info.value }}</dd></div></sc-for>
@@ -507,9 +510,16 @@ class Component extends DCLogic {
     }
 
     /* ---- Гол зургийн галерей (хуучин ганц img-тай нийцтэй) ---- */
-    const gallery = (Array.isArray(product.images) && product.images.length)
+    const optionDefs = Array.isArray(product.options) ? product.options.filter(o => o && o.label) : [];
+    const hasOptions = optionDefs.length > 0;
+    const oi = optionDefs.findIndex(o => o.label === this.state.option);
+    const selected = optionDefs[oi];
+    const description = String(selected?.desc || product.desc || '').trim();
+    const commonGallery = (Array.isArray(product.images) && product.images.length)
       ? product.images
       : (product.img ? [product.img] : []);
+    const gallery = selected?.img
+      ? [selected.img, ...commonGallery.filter(src => src !== selected.img)] : commonGallery;
     const shotIdx = Math.max(0, Math.min(this.state.shot || 0, gallery.length - 1));
     const mainImg = gallery[shotIdx] || '';
 
@@ -547,13 +557,10 @@ class Component extends DCLogic {
     const detailBlocks = allDetailBlocks.slice(0, this.state.detailCount || 3);
 
     /* ---- Үнэ ба сонголт — админаас ирнэ ---- */
-    const optionDefs = Array.isArray(product.options) ? product.options.filter(o => o && o.label) : [];
-    const hasOptions = optionDefs.length > 0;
-    const oi = optionDefs.findIndex(o => o.label === this.state.option);
     const options = optionDefs.map((o, i) => ({
       // Нэмэлт төлбөрийг шошгон дээр автоматаар харуулна
       label: Number(o.add) > 0 ? `${o.label} (+${money(o.add)}₮)` : o.label,
-      onClick: () => this.setState({ option: o.label }),
+      onClick: () => this.setState({ option: o.label, shot: 0 }),
       style: `border:1px solid ${oi === i ? '#00b6d4' : '#d7ddd7'};background:${oi === i ? '#eaeefe' : '#fff'};color:${oi === i ? '#00b6d4' : '#5c6660'};font-family:inherit;font-size:13px;font-weight:${oi === i ? 700 : 500};padding:11px 16px;border-radius:10px;cursor:pointer;`,
     }));
     const optionAdd = oi >= 0 ? (Number(optionDefs[oi].add) || 0) : 0;
@@ -572,7 +579,7 @@ class Component extends DCLogic {
       ? `${fmt(delivery.remaining)} нэмбэл хүргэлт үнэгүй`
       : (delivery.qualifies ? 'Үнэгүй хүргэлтийн нөхцөл хангасан' : '');
 
-    const hasDiscount = !!product.original && product.original > product.price;
+    const hasDiscount = !!product.original && product.original > unit;
 
     /* ---- Сэтгэгдэл: барааны код эсвэл давхцаагүй бүтэн нэр ---- */
     const matched = window.NudemaStorefront.reviewsFor(product, allReviews, products);
@@ -622,11 +629,11 @@ class Component extends DCLogic {
         onClick: () => this.setState({ shot: i }),
         style: `position:relative;display:block;padding:0;background:#f4f5f3;border-radius:10px;aspect-ratio:1/1;overflow:hidden;cursor:pointer;border:2px solid ${i === shotIdx ? '#00b6d4' : 'transparent'};`,
       })),
-      price: fmt(product.price),
+      price: fmt(unit),
       original: hasDiscount ? fmt(product.original) : '',
       hasDiscount,
-      discountPct: hasDiscount ? Math.round((1 - product.price / product.original) * 100) + '%' : '',
-      benefit: hasDiscount ? fmt(product.original - product.price) : '',
+      discountPct: hasDiscount ? Math.round((1 - unit / product.original) * 100) + '%' : '',
+      benefit: hasDiscount ? fmt(product.original - unit) : '',
       hasDeliveryPolicy,
       deliveryLabel,
       deliveryHint,
@@ -654,8 +661,9 @@ class Component extends DCLogic {
 
       detailTabs,
       isDetail: this.state.tab === 'detail',
-      description: String(product.desc || '').trim(),
-      hasDescription: !!String(product.desc || '').trim(),
+      description,
+      hasDescription: !!description,
+      optionDescription: selected?.desc || '',
       // Дэлгэрэнгүй блокууд админаас (Бүтээгдэхүүн → засах → Дэлгэрэнгүй тайлбар)
       detailBlocks,
       loadingProduct: false,

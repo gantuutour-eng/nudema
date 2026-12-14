@@ -310,3 +310,20 @@ for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(
   await admin.saveProduct();
   assert.deepEqual(Array.from(env.store.read('products')[0].pairIds),[3]);
 });
+
+for (const file of ['Nudema Admin.dc.html','Nudema Admin Mobile.dc.html']) test(file+' persists optional variant media',async()=>{
+  const env=environment(),admin=component(env,file);
+  admin.reload();
+  const option={label:'Pink 40mm', add:5000, img:'/api/images/qa.webp', desc:'40 mm'};
+  admin.setState({pView:'new',editId:null,form:admin.blankForm()});
+  admin.updForm({title:'Roll',draft:false,price:'65000',stock:'3',desc:'Common',images:['/common.webp'],options:[option]});
+  await admin.saveProduct();
+  const saved=env.store.read('products')[0];
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.options[0])),option);
+  const reopened=admin.formFromProduct(saved).options[0];
+  assert.equal(reopened.img,option.img);
+  assert.equal(reopened.desc,option.desc);
+  const {validateProducts}=await import('./functions/_catalog.js');
+  assert.equal(validateProducts([saved]),'');
+  assert.ok(validateProducts([{...saved,options:[{...option,img:'https://example.invalid/a.webp'}]}]));
+});

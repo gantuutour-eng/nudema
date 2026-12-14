@@ -34,6 +34,11 @@
 <script src="/nudema-store.js?v=20261213-r5"></script>
 <script defer src="/pwa-install.js?v=20261116-r3"></script>
 <script src="/storefront-policy.js?v=20261213-r1"></script>
+<style>
+.receipt-lines { padding:12px 16px; background:#f8f9f6; border-radius:10px; overflow-wrap:anywhere; font-size:14px; line-height:1.6; }
+.receipt-lines summary { cursor:pointer; font-weight:700; }
+.receipt-lines p { margin:10px 0 0; border-top:1px solid #e3e6de; padding-top:10px; }
+</style>
 </head>
 <body data-shop-page="account" class="nd-storefront"><div class="auth-shell">
 <nudema-shop-header></nudema-shop-header>
@@ -72,14 +77,16 @@
     const total = document.createElement('span'); total.className = 'order-total'; total.textContent = NudemaAuth.money(order.total || 0);
     const status = document.createElement('span'); status.className = 'status-pill'; status.textContent = NudemaAuth.statusLabel(order.status);
     row.append(no, date, total, status); list.appendChild(row);
-    if (order.items) {
+    if (Array.isArray(order.items) && order.items.length) {
       const details = document.createElement('details');
+      details.open = list === node('guestOrderList');
+      details.className = 'receipt-lines';
       const title = document.createElement('summary'); title.textContent = 'Захиалгын дэлгэрэнгүй';
       details.appendChild(title);
       for (const item of order.items) {
         const line = document.createElement('p');
         line.textContent = [item.title || 'Барааг шалгах шаардлагатай', item.optionLabel,
-          item.qty + ' × ' + (item.unit == null ? '—' : NudemaAuth.money(item.unit))].filter(Boolean).join(' · ');
+          item.qty + ' × ' + (item.unit == null ? '—' : NudemaAuth.money(item.unit) + ' = ' + NudemaAuth.money(item.qty * item.unit))].filter(Boolean).join(' · ');
         details.appendChild(line);
       }
       list.appendChild(details);

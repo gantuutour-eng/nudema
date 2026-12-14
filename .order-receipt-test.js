@@ -54,7 +54,7 @@ test('guest capability only returns live non-PII receipt, and expires; order num
   await f.updateOrder(f.db,data.order.no,'paid');
   const paid=await (await f.view({token:data.receiptToken})).json();
   assert.equal(paid.order.status,'paid');
-  assert.deepEqual(Object.keys(paid.order).sort(),['date','no','shipping','status','subtotal','total']);
+  assert.deepEqual(Object.keys(paid.order).sort(),['date','items','no','shipping','status','subtotal','total']);
   const row=f.db.sqlite.prepare('SELECT request_hash FROM order_requests').get();
   assert.notEqual(row.request_hash,data.receiptToken);
   f.db.sqlite.prepare("UPDATE order_requests SET expires_at='2000-01-01T00:00:00Z'").run();
@@ -146,5 +146,27 @@ test('QA06/07/09 member history boundaries, owner detail and Ulaanbaatar year ro
   assert.equal(first.orders[0].date,'2026-12-13');
   assert.equal(first.orders[0].items[0].optionLabel,'50ml');
   assert.equal((await history('?order='+second.orders[1].no)).selectedOrder.no,second.orders[1].no);
+  f.db.sqlite.close();
+});
+
+test('guest receipt preserves both purchased options after cancellation without customer fields', async () => {
+  const f = await fixture();
+  const {writeState} = await import('./functions/_lib.js');
+  await writeState(f.db, 'products', [{id:1, title:'Roll', stock:500, price:65000,
+    options:[{label:'5 дугаар',add:5000},{label:'7 дугаар',add:30000}]}]);
+  const items = [
+    {id:1,basePrice:65000,unit:95000,qty:2,optionLabel:'7 дугаар'},
+    {id:1,basePrice:65000,unit:70000,qty:1,optionLabel:'5 дугаар'}
+  ];
+  const data = await (await f.order({...payload('6'.repeat(64)), items})).json();
+  assert.equal(data.order.total,265000);
+  await f.updateOrder(f.db,data.order.no,'cancel');
+  const {order} = await (await f.view({token:data.receiptToken})).json();
+  assert.equal(order.status,'cancel');
+  assert.equal(order.subtotal,260000);
+  assert.equal(order.shipping,5000);
+  assert.deepEqual(order.items,items.map(({unit,qty,optionLabel})=>({title:'Roll',unit,qty,optionLabel})));
+  assert.equal(order.customer,undefined);
+  assert.equal(JSON.parse(f.db.sqlite.prepare("SELECT value FROM app_state WHERE name='products'").get().value)[0].stock,500);
   f.db.sqlite.close();
 });
