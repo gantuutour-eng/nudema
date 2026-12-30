@@ -1192,14 +1192,22 @@ class Component extends DCLogic {
 
   /* ---- Дэлгэц хооронд шилжих (буцах түүхтэй) ---- */
   snap() {
-    return { screen: this.state.screen, pView: this.state.pView, detailNo: this.state.detailNo };
+    const { screen, detailNo, q, filter, fromDate, toDate, pView, editId, form,
+      formError, imageUploadError, productSaved, blockPicker } = this.state;
+    const snapshot = { screen, detailNo, q, filter, fromDate, toDate };
+    // Keep the form and its original product ID together when leaving via a tab.
+    if (screen === 'products') Object.assign(snapshot, {
+      pView, editId, form, formError, imageUploadError, productSaved, blockPicker,
+    });
+    return snapshot;
   }
   go(screen, patch) {
     if (this.productFormBusy()) return;
     if (!this.adminCan(screen)) return;
     this.setState(Object.assign({
       history: [...this.state.history, this.snap()],
-      screen, detailNo: '', statusOpen: false, accountOpen: false,
+      screen, q: screen === this.state.screen ? this.state.q : '',
+      detailNo: '', statusOpen: false, accountOpen: false,
     }, patch || {}));
   }
   goBack() {
@@ -1209,7 +1217,7 @@ class Component extends DCLogic {
     const prev = history[history.length - 1];
     this.setState({
       history: history.slice(0, -1),
-      screen: prev.screen, pView: prev.pView, detailNo: prev.detailNo,
+      ...prev,
       statusOpen: false, accountOpen: false,
     });
   }
@@ -1220,14 +1228,7 @@ class Component extends DCLogic {
     });
   }
   closeDetail() {
-    const history = this.state.history;
-    if (history.length) {
-      const prev = history[history.length - 1];
-      return this.setState({
-        history: history.slice(0, -1),
-        screen: prev.screen, pView: prev.pView, detailNo: prev.detailNo, statusOpen: false,
-      });
-    }
+    if (this.state.history.length) return this.goBack();
     this.setState({ detailNo: '', statusOpen: false });
   }
 
@@ -1937,7 +1938,9 @@ class Component extends DCLogic {
         op: active ? '1' : '.55',
         color: active ? '#20211e' : '#696c65',
         fw: active ? '700' : '500',
-        go: () => this.go(t.key, t.key === 'orders' ? { q:'', filter:'all', fromDate:'', toDate:'' } : t.key === 'products' ? { pView: 'list', editId: null, form: null } : {}),
+        go: () => this.go(t.key, t.key === 'orders'
+          ? { q:'', filter:'all', fromDate:'', toDate:'' }
+          : t.key === 'products' ? { pView: 'list', editId: null, form: null, productSaved: false, blockPicker: false } : {}),
       };
     });
 
