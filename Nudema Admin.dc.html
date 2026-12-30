@@ -134,16 +134,20 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
         <div style="font-size:12.5px;color:#696c65;margin-top:2px;">{{ today }}</div>
       </div>
       <div style="display:flex;align-items:center;gap:16px;">
-        <div style="position:relative;">
+        <sc-if value="{{ showSearch }}">
+        <form role="search" onSubmit="{{ submitSearch }}" style="position:relative;margin:0;">
           <input value="{{ q }}" onInput="{{ onSearch }}" placeholder="{{ searchPlaceholder }}" style="width:280px;height:40px;border:1px solid #dcded8;border-radius:10px;padding:0 14px 0 38px;font-family:inherit;font-size:13px;background:#f6f7f4;">
-          <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#696c65" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg></span>
-        </div>
+          <button type="submit" aria-label="Хайх" style="border:0;background:transparent;cursor:pointer;padding:0 10px;height:100%;position:absolute;left:3px;top:50%;transform:translateY(-50%);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#696c65" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg></button>
+        </form>
+        </sc-if>
+        <sc-if value="{{ canViewOrders }}">
         <button onClick="{{ goPending }}" title="{{ bellTitle }}" style="position:relative;cursor:pointer;border:none;background:none;padding:0;line-height:0;">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#454842" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
           <sc-if value="{{ hasPending }}" hint-placeholder-val="{{ true }}">
             <span style="position:absolute;top:-6px;right:-8px;min-width:17px;height:17px;padding:0 4px;background:#e0392f;color:#fff;font-size:10.5px;font-weight:800;border-radius:9px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;line-height:1;">{{ pendingCount }}</span>
           </sc-if>
         </button>
+        </sc-if>
       </div>
     </header>
 
@@ -209,7 +213,7 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
       <div style="background:#fff;border:1px solid #e8eae4;border-radius:16px;padding:24px 26px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
           <div style="font-size:15px;font-weight:800;color:#20211e;">Сүүлийн захиалгууд</div>
-          <a href="#" style="font-size:13px;font-weight:700;color:#466508;">Бүгдийг харах ›</a>
+          <button type="button" onClick="{{ viewOrders }}" style="border:0;background:none;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#466508;">Бүгдийг харах ›</button>
         </div>
         <div style="overflow-x:auto;" class="aScroll">
           <table style="width:100%;border-collapse:collapse;min-width:640px;">
@@ -232,6 +236,9 @@ body.nd-admin-booting #dc-root{visibility:hidden!important}
                   <td style="padding:14px 12px;"><span style="{{ o.statusStyle }}">{{ o.status }}</span></td>
                 </tr>
               </sc-for>
+              <sc-if value="{{ emptyOrderSearch }}">
+                <tr><td colSpan="5" style="padding:18px;text-align:center;color:#696c65;">Захиалга олдсонгүй.</td></tr>
+              </sc-if>
             </tbody>
           </table>
         </div>
@@ -1250,6 +1257,11 @@ class Component extends DCLogic {
     if (!NudemaStore.remoteStatus.enabled) return true;
     const identity = NudemaStore.remoteStatus.identity || this.state.adminIdentity;
     return !!(window.NudemaAdminAccess && window.NudemaAdminAccess.can(identity, section));
+  }
+
+  showOrders(query = '', filter = 'all') {
+    if (!this.adminCan('orders') || this.productFormBusy()) return;
+    this.setState({ section: 'orders', q: query.trim(), ofilter: filter, fromDate: '', toDate: '', expanded: '' });
   }
 
   adminSection(identity, initial) {
@@ -2293,14 +2305,19 @@ class Component extends DCLogic {
     const pendingCount = allOrders.filter(o => o.key === 'pending').length;
 
     // Хяналтын самбарын "Сүүлийн захиалгууд" — мөн адил төлвийг тусгана.
-    const orders = allOrders.slice(0, 6);
+    const orders = (this.state.section === 'dashboard' && q
+      ? allOrders.filter(o => orderPolicy.matchesOrder(o, q)) : allOrders).slice(0, 6);
 
     const nav = navDefs.filter(n => this.adminCan(n.key)).map(n => {
       const active = this.state.section === n.key;
       const badge = n.key === 'orders' ? (pendingCount ? String(pendingCount) : '') : '';
       return {
         key: n.key, label: n.label, badge, current: active ? 'page' : 'false',
-        onClick: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!this.productFormBusy()) this.setState({ section: n.key, q: '', ...(n.key === 'orders' ? {fromDate:'',toDate:'',ofilter:'all'} : {}) }); },
+        onClick: (e) => {
+          if (e && e.preventDefault) e.preventDefault();
+          if (n.key === 'orders') return this.showOrders();
+          if (!this.productFormBusy()) this.setState({ section: n.key, q: '' });
+        },
         style: `display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;font-size:14px;font-weight:${active ? 700 : 500};color:${active ? '#466508' : '#696c65'};background:${active ? '#f2fadf' : 'transparent'};`,
       };
     });
@@ -2368,6 +2385,7 @@ class Component extends DCLogic {
     return {
       nav, pageTitle: titleMap[this.state.section], today: todayLabel,
       kpis, bars, topProducts, orders,
+      emptyOrderSearch: !!q && !orders.length,
       isDashboard: this.state.section === 'dashboard',
       isOrders: this.state.section === 'orders',
       isProducts: this.state.section === 'products',
@@ -2511,7 +2529,9 @@ class Component extends DCLogic {
       pendingCount: String(pendingCount),
       hasPending: pendingCount > 0,
       bellTitle: pendingCount > 0 ? pendingCount + ' захиалга төлбөр хүлээж байна' : 'Шинэ мэдэгдэл алга',
-      goPending: () => this.setState({ section: 'orders', ofilter: 'pending', q: '', fromDate: '', toDate: '', expanded: '' }),
+      canViewOrders: this.adminCan('orders'),
+      goPending: () => this.showOrders('', 'pending'),
+      viewOrders: () => this.showOrders(this.state.q),
       // Захиалгын дэлгэрэнгүй цонх
       orderOpen: !!openedOrder,
       od: openedOrder || {},
@@ -2629,6 +2649,13 @@ class Component extends DCLogic {
       contentSaved: this.state.contentSaved && !NudemaStore.remoteStatus.enabled,
 
       // Толгойн хайлт
+      showSearch: ['customers', 'orders'].includes(this.state.section)
+        || (this.state.section === 'dashboard' && this.adminCan('orders'))
+        || (this.state.section === 'products' && !['new', 'edit', 'taxonomy'].includes(this.state.pView)),
+      submitSearch: e => {
+        e.preventDefault();
+        if (this.state.section === 'dashboard') this.showOrders(this.state.q);
+      },
       q: this.state.q || '',
       onSearch: (e) => this.setState({ q: e.target.value }),
       searchPlaceholder: this.state.section === 'customers' ? 'Нэр, имэйл, утсаар хайх' : this.state.section === 'products' ? 'Бүтээгдэхүүн хайх' : 'Захиалга, хэрэглэгч хайх',

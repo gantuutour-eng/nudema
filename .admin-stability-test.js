@@ -246,3 +246,39 @@ test('status updates keep the joined member identifier for customer totals', asy
   assert.equal(order.status,'paid');
   assert.equal(order.customerId,'member');
 });
+
+test('mobile product tab and back restore the correct unsaved editor and order search', () => {
+  const { admin } = component('Nudema Admin Mobile.dc.html');
+  admin.setState({ screen: 'orders', q: 'NDM-2', filter: 'paid', fromDate: '2026-01-01' });
+  admin.go('products', { pView: 'list' });
+  assert.equal(admin.state.q, '');
+  admin.go('products', { pView: 'edit', editId: 42, form: { title: 'Edited', options: [{ add: 1200 }] } });
+  admin.go('products', { pView: 'list', editId: null, form: null });
+  admin.goBack();
+  assert.equal(admin.state.pView, 'edit');
+  assert.equal(admin.state.editId, 42);
+  assert.equal(admin.state.form.title, 'Edited');
+  assert.equal(admin.state.form.options[0].add, 1200);
+  admin.goBack();
+  admin.goBack();
+  assert.equal(admin.state.screen, 'orders');
+  assert.equal(admin.state.q, 'NDM-2');
+  assert.equal(admin.state.filter, 'paid');
+  assert.equal(admin.state.fromDate, '2026-01-01');
+});
+
+test('desktop order shortcuts recheck permissions and reset stale filters', () => {
+  const { admin, store } = component('Nudema Admin.dc.html');
+  admin.setState({ section: 'products', q: 'soap', ofilter: 'paid', fromDate: '2026-01-01', expanded: 'A' });
+  store.remoteStatus.identity = { ...owner, role: 'operator' };
+  admin.showOrders('', 'pending');
+  assert.equal(admin.state.section, 'products');
+  assert.equal(admin.state.q, 'soap');
+  store.remoteStatus.identity = owner;
+  admin.showOrders('  NDM-2 ');
+  assert.equal(admin.state.section, 'orders');
+  assert.equal(admin.state.q, 'NDM-2');
+  assert.equal(admin.state.ofilter, 'all');
+  assert.equal(admin.state.fromDate, '');
+  assert.equal(admin.state.expanded, '');
+});
